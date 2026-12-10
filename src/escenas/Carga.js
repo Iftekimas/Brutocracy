@@ -30,6 +30,9 @@ class Carga extends Phaser.Scene {
     }
 
     create() {
-        this.scene.start("Escritorio");
+        Promise.all([
+            document.fonts.load("8px Tiny5"),
+            document.fonts.load("8px Silkscreen")
+        ]).then(() => this.scene.start("Escritorio"));
     }
 }

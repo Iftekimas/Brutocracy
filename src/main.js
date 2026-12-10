@@ -10,7 +10,10 @@ const config = {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
-    scene: [Carga, Escritorio]
+    input: {
+        activePointers: 2
+    },
+    scene: [Carga, Escritorio, Diario]
 };
 
 const juego = new Phaser.Game(config);
