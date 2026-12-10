@@ -6,6 +6,8 @@ Jugar: https://iftekimas.github.io/Brutocracy/
 
 ## Cómo se juega el Día 1
 
+El Día 1 es un tutorial: el comisario Vogt explica cada cosa la primera vez que aparece (el reloj se detiene mientras habla), cada papel trae una nota con dónde va y por qué, la bandeja correcta brilla mientras arrastras, y si lo sueltas en el lugar equivocado te lo devuelve explicando el error. Se puede saltar con "Saltar tutorial" y volver a activar en el diario de guerra.
+
 - Los papeles llegan por la ranura de la pared y por el teletipo a lo largo del día (06:00 a 20:00). Si no tienes nada pendiente en la mesa, el reloj corre 4 veces más rápido (verás » junto a la hora).
 - Toca un papel para leerlo. Ahí arrastra un sello (APROBADO o DENEGADO) y suéltalo sobre el papel; si es una orden, arrastra la pluma y firma a mano sobre la línea. Los sellos y la tinta no se borran.
 - Arrastra cada papel a su bandeja: G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística.
@@ -24,7 +26,7 @@ El navegador no carga las imágenes si abres `index.html` con doble clic. Hay qu
 - **VS Code:** extensión Live Server, clic derecho en `index.html` y "Open with Live Server".
 - **Python:** en esta carpeta ejecuta `python -m http.server 8000` y abre http://localhost:8000
 
-Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces más rápido.
+Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces más rápido. Con `?rapido&sintutorial` también se apaga el tutorial.
 
 ## Carpetas
 
@@ -35,6 +37,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `src/dia1.js`: genera un Día 1 distinto en cada partida.
 - `src/documentos.js`: cómo es cada papel y qué pasa cuando lo sellas, archivas o despachas.
 - `src/sonido.js`: sonidos hechos con código (sello, papel, teletipo, timbre, sirena).
+- `src/tutorial.js`: el tutorial del comisario Vogt (textos, notas de cada papel y correcciones).
 - `src/escenas/Carga.js`: carga imágenes y fuentes.
 - `src/escenas/Escritorio.js`: la escena principal.
 - `src/escenas/Diario.js`: el diario de guerra al final del día.

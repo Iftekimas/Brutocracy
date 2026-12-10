@@ -51,8 +51,10 @@ class Escritorio extends Phaser.Scene {
         this.textoHora = this.add.text(320, 57, "06:00", LETRA).setColor("#C2B280").setDepth(5);
         this.dibujarReloj();
 
+        this.tutorial = new Tutorial(this);
         this.programarDia();
         this.mostrarTitulo("DÍA 1", CLIMAS[this.dia.clima].nombre);
+        this.time.delayedCall(2500, () => this.tutorial.evento("inicio"));
     }
 
     crearPared() {
@@ -236,10 +238,13 @@ class Escritorio extends Phaser.Scene {
     }
 
     update(tiempo, delta) {
-        if (this.terminado) {
+        if (this.terminado || this.tutorial.abierto) {
             return;
         }
         this.acelerado = !this.hayPendientes();
+        if (this.acelerado && this.minutos > 420) {
+            this.tutorial.evento("rapido");
+        }
         const factor = this.acelerado ? ACELERACION_SIN_PENDIENTES : 1;
         this.minutos += (delta / 1000) * MINUTOS_POR_SEGUNDO * factor;
         this.dibujarReloj();
@@ -294,6 +299,7 @@ class Escritorio extends Phaser.Scene {
             this.moverMarcas(doc);
             sprite.inicioX = sprite.x;
             sprite.inicioY = sprite.y;
+            this.tutorial.alArrastrar(doc);
         });
         sprite.on("drag", (puntero, nx, ny) => {
             sprite.x = Math.round(nx);
@@ -332,6 +338,9 @@ class Escritorio extends Phaser.Scene {
         if (conMensajero) {
             this.mostrarMensajero();
         }
+        if (doc.tipo === "orden") {
+            this.tutorial.evento("orden");
+        }
     }
 
     llegaPorTeletipo(doc) {
@@ -356,6 +365,10 @@ class Escritorio extends Phaser.Scene {
                 onUpdate: () => this.moverMarcas(doc)
             });
             this.teletipoOcupado = false;
+            this.tutorial.evento("teletipo");
+            if (doc.tipo === "cifrado") {
+                this.tutorial.evento("cifrado");
+            }
             if (!this.lineaCortada && this.colaTeletipo.length > 0) {
                 this.llegaPorTeletipo(this.colaTeletipo.shift());
             }
@@ -404,6 +417,10 @@ class Escritorio extends Phaser.Scene {
         const s = doc.sprite;
         if (ZONA_RANURA.contains(s.x, s.y)) {
             if (doc.despachable) {
+                if (!this.tutorial.revisar(doc, "ranura")) {
+                    this.devolver(doc);
+                    return;
+                }
                 this.despachar(doc, "mensajero");
             } else {
                 this.aviso("Por la ranura solo salen órdenes", 20, 44);
@@ -415,6 +432,8 @@ class Escritorio extends Phaser.Scene {
             if (this.lineaCortada) {
                 this.aviso("Línea cortada", 380, 112);
                 this.devolver(doc);
+            } else if (!this.tutorial.revisar(doc, "teletipo")) {
+                this.devolver(doc);
             } else {
                 this.despachar(doc, "teletipo");
             }
@@ -422,10 +441,15 @@ class Escritorio extends Phaser.Scene {
         }
         for (const bandeja of this.bandejas) {
             if (bandeja.getBounds().contains(s.x, s.y)) {
-                this.archivar(doc, bandeja);
+                if (this.tutorial.revisar(doc, "bandeja", bandeja.clave)) {
+                    this.archivar(doc, bandeja);
+                } else {
+                    this.devolver(doc);
+                }
                 return;
             }
         }
+        this.tutorial.quitarMarcas();
         s.x = Phaser.Math.Clamp(s.x, 10, 470);
         s.y = Phaser.Math.Clamp(s.y, 130, 262);
         this.moverMarcas(doc);
@@ -489,6 +513,7 @@ class Escritorio extends Phaser.Scene {
         if (doc.alDespachar) {
             doc.alDespachar(doc, via);
         }
+        this.tutorial.evento("despacho");
     }
 
     enviarOrden(doc, via) {
@@ -566,6 +591,7 @@ class Escritorio extends Phaser.Scene {
         this.tweens.add({ targets: grupo, x: punto.x, y: punto.y, duration: 600, ease: "Cubic.InOut" });
         this.tweens.add({ targets: grupo.ficha, alpha: 0.2, duration: 150, yoyo: true, repeat: 3 });
         this.sonido.clic();
+        this.tutorial.evento("mapa");
     }
 
     verEnemigo(lugar, tanques) {
@@ -581,7 +607,7 @@ class Escritorio extends Phaser.Scene {
     }
 
     hayPendientes() {
-        if (this.vista || this.llamada.sonando || this.teletipoOcupado) {
+        if (this.vista || this.llamada.sonando || this.llamada.enPanel || this.teletipoOcupado) {
             return true;
         }
         return this.documentos.some((d) => d.tipo !== "circular" && d.sprite && d.sprite.active && !d.estado.archivado && !d.estado.despacho);
@@ -632,6 +658,7 @@ class Escritorio extends Phaser.Scene {
         this.sonido.sirena();
         this.cameras.main.shake(300, 0.004);
         this.aviso("¡Línea cortada!", 330, 112);
+        this.tutorial.evento("linea");
         this.lamparas[2][0].setVisible(false);
         for (const luz of this.lamparas[2]) {
             luz.ocupada = false;
@@ -677,6 +704,7 @@ class Escritorio extends Phaser.Scene {
                 this.llamada.resultado = "ignorada";
             }
         });
+        this.tutorial.evento("telefono");
     }
 
     armarPregunta() {
@@ -727,6 +755,7 @@ class Escritorio extends Phaser.Scene {
         }
         this.pararTimbre();
         this.llamada.limite.remove();
+        this.llamada.enPanel = true;
         const pregunta = this.llamada.pregunta;
         const objetos = [];
         const x = 318;
@@ -750,7 +779,11 @@ class Escritorio extends Phaser.Scene {
             const respuesta = this.llamada.resultado === "correcta" ? "Bien. Siga así." : "Hmm. Lo comprobaré.";
             objetos.push(this.add.rectangle(x + 4, y + 80, 150, 30, 0xf4eed8).setOrigin(0).setDepth(3100));
             objetos.push(this.add.text(x + 8, y + 88, respuesta, LETRA).setDepth(3101));
-            this.time.delayedCall(1500, () => objetos.forEach((o) => o.destroy()));
+            this.time.delayedCall(1500, () => {
+                objetos.forEach((o) => o.destroy());
+                this.llamada.enPanel = false;
+                this.tutorial.mostrarSiguiente();
+            });
         };
 
         pregunta.valores.forEach((valor, i) => {
@@ -792,6 +825,8 @@ class Escritorio extends Phaser.Scene {
         objetos.push(tinta);
         this.dibujarTrazos(tinta, doc, izq, arr);
 
+        this.docAbierto = doc;
+        this.tutorial.notaDocumento(doc, objetos);
         const pistas = [];
         if (doc.sello || doc.firma) {
             objetos.push(this.add.rectangle(244, 50, 72, doc.firma ? 140 : 96, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
@@ -816,7 +851,7 @@ class Escritorio extends Phaser.Scene {
             objetos.push(this.add.text(240, inicioPistas + i * 10, p, LETRA).setColor(i === pistas.length - 1 ? "#8C7A5B" : "#C2B280"));
         });
 
-        objetos.forEach((o, i) => o.setDepth(1000 + i));
+        objetos.forEach((o, i) => o.setDepth(Math.max(o.depth, 1000 + i)));
         if (doc.estado.sello) {
             this.dibujarSello(doc, izq, arr, objetos, false);
         }
@@ -1159,10 +1194,16 @@ class Escritorio extends Phaser.Scene {
         }
         this.vista.forEach((o) => o.destroy());
         this.vista = null;
+        const doc = this.docAbierto;
+        if (doc && doc.bandeja && !doc.estado.archivado) {
+            this.tutorial.evento("bandeja");
+        }
+        this.tutorial.mostrarSiguiente();
     }
 
     finDelDia() {
         this.terminado = true;
+        this.tutorial.cerrarTarjeta();
         this.cerrarDocumento();
         if (this.llamada.sonando) {
             this.pararTimbre();
@@ -1295,7 +1336,8 @@ class Escritorio extends Phaser.Scene {
             bien: bien,
             total: total,
             consecuencias: consecuencias,
-            clima: CLIMAS[this.dia.clima].nombre
+            clima: CLIMAS[this.dia.clima].nombre,
+            tutorial: this.tutorial.activo
         };
     }
 }

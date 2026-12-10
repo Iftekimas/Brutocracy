@@ -6,7 +6,7 @@ const LUGARES = {
     "puente de Karst": { x: 243, y: 52 },
     "cruce de Osk": { x: 273, y: 78 },
     "bosque de Lem": { x: 214, y: 36 },
-    "colina 204": { x: 284, y: 40 }
+    "cerro 204": { x: 284, y: 40 }
 };
 
 const BANDEJAS = {
