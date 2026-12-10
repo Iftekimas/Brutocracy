@@ -46,6 +46,7 @@ class Escritorio extends Phaser.Scene {
 
         this.add.image(0, 0, "pared").setOrigin(0);
         this.add.image(0, 120, "escritorio").setOrigin(0);
+        this.crearLados();
 
         this.crearPared();
         this.crearMapa();
@@ -63,6 +64,60 @@ class Escritorio extends Phaser.Scene {
         this.programarDia();
         this.mostrarTitulo("DÍA " + this.dia.numero, CLIMAS[this.dia.clima].nombre);
         this.time.delayedCall(2500, () => this.tutorial.evento(this.dia.numero === 1 ? "inicio" : "inicio2"));
+    }
+
+    crearLados() {
+        ponerLados(this);
+        this.add.rectangle(480, 116, MARGEN_MAXIMO, 4, 0x4a3a2c).setOrigin(0);
+
+        const calendario = [
+            this.add.rectangle(0, 0, 28, 34, 0xf4eed8).setStrokeStyle(1, 0x6b5440),
+            this.add.rectangle(0, -12, 28, 10, 0xc23b22),
+            this.add.text(0, -16, "DÍA", LETRA).setOrigin(0.5, 0).setColor("#F4EED8"),
+            this.add.text(0, -4, String(this.dia.numero), LETRA_TITULO).setOrigin(0.5, 0).setScale(2),
+            this.add.image(0, -18, "chincheta_blanca")
+        ];
+        this.calendario = this.add.container(0, 36, calendario);
+
+        const chuleta = [this.add.image(0, 2, "chincheta_roja")];
+        const filas = [];
+        const datos = [["G1", 0xc23b22], ["G2", 0xd9a441], ["G3", 0x6b7585], ["G4", 0x8a9a5b]];
+        let y = 14;
+        for (const [clave, color] of datos) {
+            filas.push(this.add.rectangle(-21, y, 15, 8, color).setOrigin(0));
+            filas.push(this.add.text(-19, y, clave, LETRA));
+            filas.push(this.add.text(-21, y + 9, BANDEJAS[clave], LETRA));
+            y += 21;
+        }
+        const fondo = this.add.rectangle(0, 0, 48, y + 2, 0xe8d9a0).setOrigin(0.5, 0).setStrokeStyle(1, 0x8c7a5b);
+        const titulo = this.add.text(0, 5, "CHULETA", LETRA).setOrigin(0.5, 0).setColor("#6B5440");
+        this.chuleta = this.add.container(0, 8, [fondo, ...chuleta, titulo, ...filas]);
+
+        this.notaCensura = null;
+        if (this.dia.numero >= 2) {
+            const lineas = ["CENSURA", "Tachar:", "· lugares", "· cifras", "· planes"];
+            const partes = [this.add.rectangle(0, 0, 48, 58, 0xf4eed8).setOrigin(0.5, 0).setStrokeStyle(1, 0x8c7a5b), this.add.image(0, 2, "chincheta_azul")];
+            lineas.forEach((texto, i) => {
+                partes.push(this.add.text(-21, 6 + i * 10, texto, LETRA).setColor(i === 0 ? "#8B1E1E" : "#1A1614"));
+            });
+            this.notaCensura = this.add.container(0, 128, partes);
+        }
+
+        seguirPantalla(this, (margen) => this.colocarLados(margen));
+    }
+
+    colocarLados(margen) {
+        this.calendario.setPosition(Math.round(-margen / 2), 36).setVisible(margen >= 30);
+        this.chuleta.setPosition(Math.round(480 + margen / 2), 8).setVisible(margen >= 50);
+        if (this.notaCensura) {
+            this.notaCensura.setPosition(Math.round(480 + margen / 2), 128).setVisible(margen >= 50);
+        }
+        for (const doc of this.documentos) {
+            if (doc.sprite && doc.sprite.active && !doc.estado.archivado && !doc.estado.despacho) {
+                doc.sprite.x = Phaser.Math.Clamp(doc.sprite.x, 10 - margen, 470 + margen);
+                this.moverMarcas(doc);
+            }
+        }
     }
 
     crearPared() {
@@ -418,7 +473,7 @@ class Escritorio extends Phaser.Scene {
     }
 
     mostrarMensajero() {
-        const retrato = this.add.image(-40, 66, "retrato_mensajero").setDepth(900);
+        const retrato = this.add.image(-this.margen - 40, 66, "retrato_mensajero").setDepth(900);
         const nube = this.globo(48, 26, "¡Del frente!");
         nube.forEach((o) => o.setAlpha(0));
         this.tweens.add({ targets: retrato, x: 32, duration: 300, ease: "Cubic.Out" });
@@ -426,7 +481,7 @@ class Escritorio extends Phaser.Scene {
         this.time.delayedCall(1700, () => {
             this.tweens.add({
                 targets: [retrato, ...nube],
-                x: "-=80",
+                x: "-=" + (80 + this.margen),
                 alpha: 0,
                 duration: 300,
                 onComplete: () => {
@@ -492,7 +547,7 @@ class Escritorio extends Phaser.Scene {
             }
         }
         this.tutorial.quitarMarcas();
-        s.x = Phaser.Math.Clamp(s.x, 10, 470);
+        s.x = Phaser.Math.Clamp(s.x, 10 - this.margen, 470 + this.margen);
         s.y = Phaser.Math.Clamp(s.y, 130, 262);
         this.moverMarcas(doc);
     }
@@ -856,7 +911,7 @@ class Escritorio extends Phaser.Scene {
         }
         this.sonido.papel();
         const objetos = [];
-        const fondo = this.add.rectangle(0, 0, 480, 270, 0x000000, 0.7).setOrigin(0).setInteractive();
+        const fondo = this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x000000, 0.7).setOrigin(0).setInteractive();
         fondo.on("pointerup", () => this.cerrarDocumento());
         objetos.push(fondo);
 
@@ -928,7 +983,7 @@ class Escritorio extends Phaser.Scene {
         this.sonido.papel();
         this.docAbierto = null;
         const objetos = [];
-        const fondo = this.add.rectangle(0, 0, 480, 270, 0x000000, 0.7).setOrigin(0).setInteractive();
+        const fondo = this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x000000, 0.7).setOrigin(0).setInteractive();
         fondo.on("pointerup", () => this.cerrarDocumento());
         objetos.push(fondo);
         objetos.push(this.add.rectangle(148, 38, 184, 194, 0x8b1e1e).setOrigin(0));
@@ -1008,8 +1063,8 @@ class Escritorio extends Phaser.Scene {
             this.sonido.clic();
         });
         rotulador.on("drag", (puntero) => {
-            const x = Math.round(puntero.x);
-            const y = Math.round(puntero.y);
+            const x = Math.round(puntero.worldX);
+            const y = Math.round(puntero.worldY);
             rotulador.setPosition(x, y);
             const zona = zonaEn(x, y);
             if (!zona || doc.estado.tachadas[zona.indice]) {
@@ -1193,7 +1248,7 @@ class Escritorio extends Phaser.Scene {
                 this.sonido.clic();
             });
             sello.on("drag", (puntero) => {
-                sello.setPosition(Math.round(puntero.x), Math.round(puntero.y));
+                sello.setPosition(Math.round(puntero.worldX), Math.round(puntero.worldY));
             });
             sello.on("dragend", () => {
                 const punto = { x: sello.x, y: sello.y };
@@ -1263,8 +1318,8 @@ class Escritorio extends Phaser.Scene {
             trazo = null;
         });
         pluma.on("drag", (puntero) => {
-            const x = Math.round(puntero.x);
-            const y = Math.round(puntero.y);
+            const x = Math.round(puntero.worldX);
+            const y = Math.round(puntero.worldY);
             pluma.setPosition(x, y);
             if (!zona.contains(x, y)) {
                 trazo = null;

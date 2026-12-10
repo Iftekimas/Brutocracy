@@ -1,8 +1,8 @@
 const config = {
     type: Phaser.AUTO,
     parent: "juego",
-    width: 480,
-    height: 270,
+    width: anchoParaVentana(),
+    height: ALTO_BASE,
     backgroundColor: "#1A1614",
     pixelArt: true,
     roundPixels: true,
@@ -17,3 +17,10 @@ const config = {
 };
 
 const juego = new Phaser.Game(config);
+
+window.addEventListener("resize", () => {
+    const ancho = anchoParaVentana();
+    if (ancho !== juego.scale.width) {
+        juego.scale.setGameSize(ancho, ALTO_BASE);
+    }
+});

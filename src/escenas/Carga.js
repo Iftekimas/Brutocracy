@@ -18,6 +18,7 @@ class Carga extends Phaser.Scene {
             "retrato_comisario", "retrato_mensajero", "retrato_superior"
         ];
 
+        this.cameras.main.setScroll(-(this.scale.width - ANCHO_BASE) / 2, 0);
         const barra = this.add.rectangle(140, 135, 0, 6, 0xd9a441).setOrigin(0, 0.5);
         this.add.rectangle(240, 135, 202, 10).setStrokeStyle(1, 0x6b5440);
         this.load.on("progress", (valor) => {
@@ -30,6 +31,7 @@ class Carga extends Phaser.Scene {
     }
 
     create() {
+        crearTexturasLados(this);
         Promise.all([
             document.fonts.load("8px Tiny5"),
             document.fonts.load("8px Silkscreen")

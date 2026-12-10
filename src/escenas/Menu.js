@@ -6,7 +6,9 @@ class Menu extends Phaser.Scene {
     create() {
         this.add.image(0, 0, "pared").setOrigin(0).setTint(0x444444);
         this.add.image(0, 120, "escritorio").setOrigin(0).setTint(0x444444);
-        this.add.rectangle(0, 0, 480, 270, 0x000000, 0.55).setOrigin(0);
+        ponerLados(this, 0x444444);
+        this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x000000, 0.55).setOrigin(0);
+        seguirPantalla(this);
         this.add.image(240, 52, "emblema");
         this.add.text(240, 84, "BRUTOCRACY", LETRA_TITULO).setOrigin(0.5, 0).setScale(3).setColor("#F2D27A");
         this.add.text(240, 114, "Gobiernas el pasado.", LETRA).setOrigin(0.5, 0).setColor("#C2B280");

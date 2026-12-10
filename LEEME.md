@@ -10,6 +10,10 @@ Al abrir el juego aparece el menú: **Nueva partida** o **Continuar**. La partid
 
 Por ahora hay 2 días escritos.
 
+## Pantallas anchas
+
+En celulares y pantallas más anchas que 16:9 no quedan franjas negras: la pared y el escritorio se alargan hacia los lados. En ese espacio puedes dejar papeles, y si cabe aparecen un calendario con el día, una chuleta de las bandejas y, desde el Día 2, la nota de censura.
+
 ## Cómo se juega el Día 1
 
 El Día 1 es un tutorial: el comisario Vogt explica cada cosa la primera vez que aparece (el reloj se detiene mientras habla), cada papel trae una nota con dónde va y por qué, la bandeja correcta brilla mientras arrastras, y si lo sueltas en el lugar equivocado te lo devuelve explicando el error. Se puede saltar con "Saltar tutorial" y volver a activar en el diario de guerra.
@@ -44,6 +48,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `lib/phaser.min.js`: Phaser 3.90.
 - `src/main.js`: configuración del juego.
 - `src/datos.js`: lugares, nombres, clima, textos y el cifrado César del disco.
+- `src/pantalla.js`: ajusta el ancho a la pantalla (480 a 640) y dibuja los lados extra de pared y mesa.
 - `src/dias.js`: genera cada día a partir de la partida (y las cartas a censurar).
 - `src/partida.js`: partida nueva, guardar y cargar en el navegador.
 - `src/documentos.js`: cómo es cada papel y qué pasa cuando lo sellas, archivas o despachas.

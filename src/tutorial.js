@@ -151,7 +151,7 @@ class Tutorial {
         const e = this.escena;
         e.time.paused = true;
         const objetos = [];
-        objetos.push(e.add.rectangle(0, 0, 480, 270, 0x000000, 0.3).setOrigin(0).setInteractive());
+        objetos.push(e.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x000000, 0.3).setOrigin(0).setInteractive());
 
         if (evento.zona) {
             const z = evento.zona;
