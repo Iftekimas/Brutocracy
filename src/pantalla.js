@@ -3,8 +3,17 @@ const ALTO_BASE = 270;
 const ANCHO_MAXIMO = 640;
 const MARGEN_MAXIMO = (ANCHO_MAXIMO - ANCHO_BASE) / 2;
 
+function tamanoVentana() {
+    const contenedor = document.getElementById("juego");
+    if (contenedor && contenedor.clientWidth > 0) {
+        return { ancho: contenedor.clientWidth, alto: contenedor.clientHeight };
+    }
+    return { ancho: window.innerWidth, alto: window.innerHeight };
+}
+
 function anchoParaVentana() {
-    const proporcion = window.innerWidth / window.innerHeight;
+    const tamano = tamanoVentana();
+    const proporcion = tamano.ancho / Math.max(1, tamano.alto);
     const ancho = Math.round((ALTO_BASE * proporcion) / 2) * 2;
     return Phaser.Math.Clamp(ancho, ANCHO_BASE, ANCHO_MAXIMO);
 }
@@ -55,4 +64,86 @@ function seguirPantalla(escena, alCambiar) {
     ajustar();
     escena.scale.on("resize", ajustar);
     escena.events.once("shutdown", () => escena.scale.off("resize", ajustar));
+}
+
+function esAppInstalada() {
+    return window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function botonPantallaCompleta(escena) {
+    if (esAppInstalada() && !escena.scale.fullscreen.available) {
+        return;
+    }
+    const icono = escena.add.graphics().setScrollFactor(0).setDepth(6000);
+    const dibujar = () => {
+        const grande = escena.scale.isFullscreen;
+        icono.clear();
+        icono.fillStyle(0x1a1614, 0.6);
+        icono.fillRect(0, 0, 14, 14);
+        icono.lineStyle(1, 0xf2d27a, 0.9);
+        const esquinas = [[3, 3, 1, 1], [11, 3, -1, 1], [3, 11, 1, -1], [11, 11, -1, -1]];
+        for (const [x, y, dx, dy] of esquinas) {
+            const cx = grande ? x + dx * 3 : x;
+            const cy = grande ? y + dy * 3 : y;
+            const sentido = grande ? -1 : 1;
+            icono.strokePoints([{ x: cx + dx * 3 * sentido, y: cy }, { x: cx, y: cy }, { x: cx, y: cy + dy * 3 * sentido }], false);
+        }
+        icono.setPosition(escena.scale.width - 17, 3);
+    };
+    dibujar();
+    icono.setInteractive(new Phaser.Geom.Rectangle(-4, -3, 22, 22), Phaser.Geom.Rectangle.Contains);
+    let presionado = false;
+    icono.on("pointerdown", () => {
+        presionado = true;
+    });
+    icono.on("pointerout", () => {
+        presionado = false;
+    });
+    icono.on("pointerup", () => {
+        if (!presionado) {
+            return;
+        }
+        presionado = false;
+        if (escena.scale.fullscreen.available) {
+            if (escena.scale.isFullscreen) {
+                escena.scale.stopFullscreen();
+            } else {
+                escena.scale.startFullscreen();
+                try {
+                    screen.orientation.lock("landscape").catch(() => {});
+                } catch (error) {
+                    console.warn("No se pudo fijar la orientación");
+                }
+            }
+        } else {
+            avisoPantallaCompleta(escena);
+        }
+    });
+    const alCambiar = () => dibujar();
+    escena.scale.on("resize", alCambiar);
+    escena.scale.on("enterfullscreen", alCambiar);
+    escena.scale.on("leavefullscreen", alCambiar);
+    escena.events.once("shutdown", () => {
+        escena.scale.off("resize", alCambiar);
+        escena.scale.off("enterfullscreen", alCambiar);
+        escena.scale.off("leavefullscreen", alCambiar);
+    });
+}
+
+function avisoPantallaCompleta(escena) {
+    const texto = "Pantalla completa en iPhone: toca Compartir y luego \"Agregar a inicio\". Abre Brutocracy desde el ícono y se verá sin las barras de Safari.";
+    const t = escena.add.text(0, 0, texto, { fontFamily: "Tiny5", fontSize: "8px", color: "#1A1614" }).setWordWrapWidth(170).setScrollFactor(0).setDepth(6002);
+    const x = escena.scale.width - t.width - 12;
+    t.setPosition(x + 4, 22);
+    const fondo = escena.add.rectangle(x, 19, t.width + 8, t.height + 6, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x2e2620).setScrollFactor(0).setDepth(6001);
+    escena.tweens.add({
+        targets: [t, fondo],
+        alpha: 0,
+        delay: 6000,
+        duration: 600,
+        onComplete: () => {
+            t.destroy();
+            fondo.destroy();
+        }
+    });
 }

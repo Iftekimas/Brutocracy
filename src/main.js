@@ -18,9 +18,25 @@ const config = {
 
 const juego = new Phaser.Game(config);
 
-window.addEventListener("resize", () => {
+function reajustarPantalla() {
     const ancho = anchoParaVentana();
     if (ancho !== juego.scale.width) {
         juego.scale.setGameSize(ancho, ALTO_BASE);
     }
-});
+    juego.scale.getParentBounds();
+    juego.scale.refresh();
+}
+
+function reajustarVariasVeces() {
+    reajustarPantalla();
+    setTimeout(reajustarPantalla, 150);
+    setTimeout(reajustarPantalla, 600);
+    setTimeout(reajustarPantalla, 1500);
+}
+
+window.addEventListener("resize", reajustarVariasVeces);
+window.addEventListener("orientationchange", reajustarVariasVeces);
+if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", reajustarVariasVeces);
+}
+juego.events.once("ready", reajustarVariasVeces);

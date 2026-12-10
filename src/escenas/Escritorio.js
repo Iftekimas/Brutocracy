@@ -87,7 +87,7 @@ class Escritorio extends Phaser.Scene {
             filas.push(this.add.rectangle(-21, y, 15, 8, color).setOrigin(0));
             filas.push(this.add.text(-19, y, clave, LETRA));
             filas.push(this.add.text(-21, y + 9, BANDEJAS[clave], LETRA));
-            y += 21;
+            y += 19;
         }
         const fondo = this.add.rectangle(0, 0, 48, y + 2, 0xe8d9a0).setOrigin(0.5, 0).setStrokeStyle(1, 0x8c7a5b);
         const titulo = this.add.text(0, 5, "CHULETA", LETRA).setOrigin(0.5, 0).setColor("#6B5440");
@@ -104,11 +104,12 @@ class Escritorio extends Phaser.Scene {
         }
 
         seguirPantalla(this, (margen) => this.colocarLados(margen));
+        botonPantallaCompleta(this);
     }
 
     colocarLados(margen) {
         this.calendario.setPosition(Math.round(-margen / 2), 36).setVisible(margen >= 30);
-        this.chuleta.setPosition(Math.round(480 + margen / 2), 8).setVisible(margen >= 50);
+        this.chuleta.setPosition(Math.round(480 + margen / 2), 22).setVisible(margen >= 50);
         if (this.notaCensura) {
             this.notaCensura.setPosition(Math.round(480 + margen / 2), 128).setVisible(margen >= 50);
         }

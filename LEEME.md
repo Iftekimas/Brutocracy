@@ -14,6 +14,12 @@ Por ahora hay 2 días escritos.
 
 En celulares y pantallas más anchas que 16:9 no quedan franjas negras: la pared y el escritorio se alargan hacia los lados. En ese espacio puedes dejar papeles, y si cabe aparecen un calendario con el día, una chuleta de las bandejas y, desde el Día 2, la nota de censura.
 
+## Pantalla completa y celular
+
+- Botón de pantalla completa arriba a la derecha (PC, Android y iPad).
+- En iPhone Safari no deja poner pantalla completa a una página. Para jugar sin las barras: botón Compartir → "Agregar a inicio" y abrir Brutocracy desde ese ícono. Se abre como app, apaisado y sin barras.
+- `manifest.json` y `assets/iconos/` hacen que se pueda instalar como app.
+
 ## Cómo se juega el Día 1
 
 El Día 1 es un tutorial: el comisario Vogt explica cada cosa la primera vez que aparece (el reloj se detiene mientras habla), cada papel trae una nota con dónde va y por qué, la bandeja correcta brilla mientras arrastras, y si lo sueltas en el lugar equivocado te lo devuelve explicando el error. Se puede saltar con "Saltar tutorial" y volver a activar en el diario de guerra.

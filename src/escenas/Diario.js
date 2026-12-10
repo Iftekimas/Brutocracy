@@ -20,6 +20,7 @@ class Diario extends Phaser.Scene {
         this.add.image(0, 120, "escritorio").setOrigin(0).setTint(0x555555);
         ponerLados(this, 0x555555);
         seguirPantalla(this);
+        botonPantallaCompleta(this);
         this.add.rectangle(20, 10, 440, 250, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440);
 
         this.add.text(32, 18, "DIARIO DE GUERRA · DÍA " + numero, LETRA_TITULO);
