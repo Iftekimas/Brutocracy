@@ -141,8 +141,39 @@ class Escritorio extends Phaser.Scene {
         grupo.texto = texto;
         grupo.horaDato = this.minutos;
         grupo.viejo = false;
+        grupo.destino = { x: x, y: y };
         ficha.setTint(COLORES_EDAD[this.sectorHora()]);
         return grupo;
+    }
+
+    acomodarFichas(animar) {
+        const lugares = {};
+        for (const grupo of this.fichas) {
+            if (!grupo.visible) {
+                continue;
+            }
+            const clave = grupo.destino.x + "," + grupo.destino.y;
+            if (!lugares[clave]) {
+                lugares[clave] = [];
+            }
+            lugares[clave].push(grupo);
+        }
+        for (const clave in lugares) {
+            const lista = lugares[clave];
+            lista.forEach((grupo, i) => {
+                const x = grupo.destino.x;
+                const y = Math.round(grupo.destino.y + (i - (lista.length - 1) / 2) * 13);
+                if (grupo.x === x && grupo.y === y) {
+                    return;
+                }
+                this.tweens.killTweensOf(grupo);
+                if (animar) {
+                    this.tweens.add({ targets: grupo, x: x, y: y, duration: 600, ease: "Cubic.InOut" });
+                } else {
+                    grupo.setPosition(x, y);
+                }
+            });
+        }
     }
 
     crearMapa() {
@@ -159,6 +190,7 @@ class Escritorio extends Phaser.Scene {
             for (const nombre of ["ficha3", "ficha2", "fichaEnemigo"]) {
                 const dato = mapa[nombre];
                 const grupo = this[nombre];
+                grupo.destino = { x: dato.x, y: dato.y };
                 grupo.setPosition(dato.x, dato.y).setVisible(dato.visible);
                 grupo.texto.setText(dato.etiqueta);
                 grupo.viejo = true;
@@ -166,6 +198,7 @@ class Escritorio extends Phaser.Scene {
                 grupo.ficha.setTint(COLOR_VIEJO);
             }
             this.enemigoVisto = mapa.fichaEnemigo.visible;
+            this.acomodarFichas(false);
         }
     }
 
@@ -173,7 +206,7 @@ class Escritorio extends Phaser.Scene {
         const mapa = {};
         for (const nombre of ["ficha3", "ficha2", "fichaEnemigo"]) {
             const grupo = this[nombre];
-            mapa[nombre] = { x: grupo.x, y: grupo.y, etiqueta: grupo.texto.text, visible: grupo.visible };
+            mapa[nombre] = { x: grupo.destino.x, y: grupo.destino.y, etiqueta: grupo.texto.text, visible: grupo.visible };
         }
         return mapa;
     }
@@ -688,7 +721,8 @@ class Escritorio extends Phaser.Scene {
         grupo.horaDato = this.minutos;
         grupo.viejo = false;
         grupo.ficha.setTint(COLORES_EDAD[this.sectorHora()]);
-        this.tweens.add({ targets: grupo, x: punto.x, y: punto.y, duration: 600, ease: "Cubic.InOut" });
+        grupo.destino = { x: punto.x, y: punto.y };
+        this.acomodarFichas(true);
         this.tweens.add({ targets: grupo.ficha, alpha: 0.2, duration: 150, yoyo: true, repeat: 3 });
         this.sonido.clic();
         this.tutorial.evento("mapa");
@@ -702,8 +736,9 @@ class Escritorio extends Phaser.Scene {
         this.enemigoVisto = true;
         this.enemigoVistoHoy = true;
         this.moverFicha(this.fichaEnemigo, LUGARES[lugar], etiqueta);
-        if (lugar === this.dia.lugar2) {
+        if (lugar === this.dia.lugar2 && this.fichaPrevista.visible) {
             this.fichaPrevista.setVisible(false);
+            this.acomodarFichas(true);
         }
     }
 
