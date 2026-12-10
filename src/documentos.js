@@ -7,6 +7,8 @@ function crearDocumento(datos) {
         de: datos.de || "",
         texto: datos.texto || "",
         campos: datos.campos || null,
+        censura: datos.censura || false,
+        frases: datos.frases || null,
         bandeja: datos.bandeja || null,
         sello: datos.sello || null,
         firma: datos.firma || false,
@@ -32,13 +34,17 @@ class FabricaDocumentos {
     }
 
     circular() {
+        let texto = "Escribiente: archiva cada papel en su bandeja. G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística. Toca un papel para leerlo, sellarlo o firmarlo. Las órdenes firmadas se despachan: a la ranura (mensajero, lento) o al teletipo (rápido, pero el enemigo escucha).";
+        if (this.dia.numero === 2) {
+            texto = "Desde hoy se censura el correo de la tropa. Tache con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Lo demás se deja. Cartas censuradas a G1. Recuerde: la clave de cifrado cambia cada día.";
+        }
         return crearDocumento({
             tipo: "circular",
             hoja: "orden",
             nombre: "Circular",
-            titulo: "CIRCULAR DEL DÍA",
+            titulo: "CIRCULAR DEL DÍA " + this.dia.numero,
             de: CORONEL,
-            texto: "Escribiente: archiva cada papel en su bandeja. G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística. Toca un papel para leerlo, sellarlo o firmarlo. Las órdenes firmadas se despachan: a la ranura (mensajero, lento) o al teletipo (rápido, pero el enemigo escucha).",
+            texto: texto,
             puntua: false
         });
     }
@@ -140,13 +146,14 @@ class FabricaDocumentos {
 
     combustible() {
         const d = this.dia;
+        const unidad = d.orden.unidad;
         return crearDocumento({
             tipo: "combustible",
             hoja: "orden",
             nombre: "Pedido de combustible",
             titulo: "PEDIDO DE COMBUSTIBLE",
-            de: "Teniente de la 2.ª Compañía",
-            texto: "La 2.ª Compañía pide " + d.bidones + " bidones de gasolina. Sin ellos no podemos mover los camiones. Reserva del cuartel: " + d.reserva + " bidones.",
+            de: "Teniente de la " + unidad + " Compañía",
+            texto: "La " + unidad + " Compañía pide " + d.bidones + " bidones de gasolina. Sin ellos no podemos mover los camiones. Reserva del cuartel: " + d.reserva + " bidones.",
             bandeja: "G4",
             sello: "CUALQUIERA",
             alSellar: (doc) => {
@@ -162,7 +169,7 @@ class FabricaDocumentos {
             nombre: "Orden del coronel",
             titulo: "ORDEN DE OPERACIONES",
             de: CORONEL,
-            texto: "Mover la 2.ª Compañía al " + this.dia.lugar1 + " para frenar la columna enemiga. Cumplir hoy mismo. Sellar, firmar y despachar.",
+            texto: this.dia.orden.texto + " Cumplir hoy mismo. Sellar, firmar y despachar.",
             sello: "APROBADO",
             firma: true,
             despachable: true,
@@ -200,13 +207,61 @@ class FabricaDocumentos {
         return doc;
     }
 
+    cartaCensura(c) {
+        return crearDocumento({
+            tipo: "carta",
+            hoja: "carta",
+            nombre: "Carta de " + c.soldado,
+            titulo: "CORREO DE CAMPAÑA",
+            de: "Sdo. " + c.soldado,
+            censura: true,
+            frases: c.frases.map((f) => ({ texto: f.texto, prohibida: f.prohibida, motivo: f.motivo || null })),
+            bandeja: "G1"
+        });
+    }
+
+    noticia() {
+        const n = this.dia.noticia;
+        const unidad = n.unidad;
+        let texto;
+        if (n.resultado === "cumplida") {
+            texto = n.tarde
+                ? "La orden de ayer llegó al amanecer. La " + unidad + " Compañía ya está en el " + n.lugar + ". Sin novedad."
+                : "La " + unidad + " Compañía pasó la noche en el " + n.lugar + ". Sin novedad.";
+        } else if (n.resultado === "perdida") {
+            texto = "La " + unidad + " Compañía nunca recibió la orden de ayer. El mensajero no apareció. Sigue en su posición.";
+        } else if (n.resultado === "invalida") {
+            texto = "Ayer la " + unidad + " Compañía rechazó una orden sin sello o sin firma. Que no se repita.";
+        } else if (n.resultado === "sinCombustible") {
+            texto = "La " + unidad + " Compañía no pudo moverse: nunca le llegó la gasolina.";
+        } else {
+            texto = "La orden de ayer nunca salió de su mesa. El comisario ha sido informado.";
+        }
+        return crearDocumento({
+            tipo: "noticia",
+            hoja: "orden",
+            nombre: "Informe de la noche",
+            titulo: "INFORME DE LA NOCHE",
+            de: CORONEL,
+            texto: texto,
+            bandeja: "G3",
+            alArchivar: (doc, clave) => {
+                if (clave === "G3" && n.resultado === "cumplida") {
+                    const ficha = unidad === "2.ª" ? this.escena.ficha2 : this.escena.ficha3;
+                    this.escena.moverFicha(ficha, LUGARES[n.lugar], unidad.replace(".", ""));
+                }
+            }
+        });
+    }
+
     respuesta(texto, porTeletipo, alArchivar) {
+        const unidad = this.dia.orden.unidad;
         return crearDocumento({
             tipo: "informe",
             hoja: porTeletipo ? "tira_teletipo" : "orden",
-            nombre: "Informe de la 2.ª Compañía",
-            titulo: porTeletipo ? "TELETIPO" : "INFORME DE LA 2.ª COMPAÑÍA",
-            de: "Teniente de la 2.ª Compañía",
+            nombre: "Informe de la " + unidad + " Compañía",
+            titulo: porTeletipo ? "TELETIPO" : "INFORME DE LA " + unidad + " COMPAÑÍA",
+            de: "Teniente de la " + unidad + " Compañía",
             texto: porTeletipo ? texto.toUpperCase() : texto,
             bandeja: "G3",
             alArchivar: alArchivar

@@ -50,7 +50,11 @@ const NOTAS = {
     },
     cifrado: {
         va: NOMBRE_BANDEJA.G2,
-        porque: "Es un mensaje del enemigo. Busca la clave en el libro rojo y gira el disco. Descifrado y archivado en G2, te da ventaja."
+        porque: "Es un mensaje del enemigo. En el libro rojo busca la fila del día de hoy, gira el disco hasta esa letra y pulsa PROBAR. Cada clave equivocada cuesta 20 minutos; a la tercera, el mensaje se arruina."
+    },
+    censura: {
+        va: NOMBRE_BANDEJA.G1,
+        porque: "Tacha con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Deja el resto: si tachas de más, la tropa pierde la moral. La tinta no se borra."
     }
 };
 
@@ -68,7 +72,7 @@ const EVENTOS = {
         zona: [394, 120, 46, 60]
     },
     cifrado: {
-        texto: "Interceptamos un mensaje enemigo en clave. La clave de hoy está en el libro rojo: tócalo. Luego abre el mensaje y gira el disco hasta que se pueda leer.",
+        texto: "Interceptamos un mensaje enemigo en clave. La clave cambia cada día: toca el libro rojo y busca la fila de hoy. Luego abre el mensaje, gira el disco y pulsa PROBAR. Cada error cuesta 20 minutos.",
         zona: [6, 218, 32, 44]
     },
     mapa: {
@@ -91,6 +95,14 @@ const EVENTOS = {
         texto: "La orden salió. No sabrás si llegó hasta que vuelva la respuesta... si es que vuelve. Así es la guerra en papel.",
         zona: null
     },
+    inicio2: {
+        texto: "Día 2. Ya conoces la mesa: hoy no te llevo de la mano. Solo te enseñaré una cosa nueva, porque es asunto mío: la censura del correo.",
+        zona: null
+    },
+    censura: {
+        texto: "Carta de un soldado. Antes de que salga, ábrela y tacha con el rotulador todo lo que ayude al enemigo: lugares, cifras y planes. Después, a G1.",
+        zona: [150, 126, 186, 134]
+    },
     rapido: {
         texto: "Cuando no tienes nada pendiente, el reloj corre más rápido: fíjate en el » junto a la hora. Cuando llegue algo, vuelve a la normalidad.",
         zona: [310, 14, 44, 54]
@@ -107,6 +119,7 @@ class Tutorial {
             this.activo = !sinTutorial;
         }
         escena.registry.set("sinTutorial", !this.activo);
+        this.completo = escena.dia.numero === 1;
         this.vistos = {};
         this.cola = [];
         this.abierto = null;
@@ -116,6 +129,9 @@ class Tutorial {
 
     evento(clave) {
         if (!this.activo || this.vistos[clave]) {
+            return;
+        }
+        if (!this.completo && clave !== "inicio2" && clave !== "censura") {
             return;
         }
         this.vistos[clave] = true;
@@ -188,8 +204,13 @@ class Tutorial {
         if (!this.activo) {
             return;
         }
+        if (!this.completo && !doc.censura) {
+            return;
+        }
         let nota = NOTAS[doc.tipo];
-        if (doc.tipo === "relleno") {
+        if (doc.censura) {
+            nota = NOTAS.censura;
+        } else if (doc.tipo === "relleno") {
             nota = { va: NOMBRE_BANDEJA[doc.bandeja], porque: POR_QUE_RELLENO[doc.bandeja] };
         }
         if (!nota) {
@@ -211,7 +232,7 @@ class Tutorial {
     }
 
     alArrastrar(doc) {
-        if (!this.activo) {
+        if (!this.activo || !this.completo) {
             return;
         }
         this.quitarMarcas();
@@ -240,7 +261,7 @@ class Tutorial {
 
     revisar(doc, destino, clave) {
         this.quitarMarcas();
-        if (!this.activo) {
+        if (!this.activo || !this.completo) {
             return true;
         }
         if (destino === "bandeja") {

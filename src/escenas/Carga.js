@@ -33,6 +33,13 @@ class Carga extends Phaser.Scene {
         Promise.all([
             document.fonts.load("8px Tiny5"),
             document.fonts.load("8px Silkscreen")
-        ]).then(() => this.scene.start("Escritorio"));
+        ]).then(() => {
+            const dia = parseInt(new URLSearchParams(location.search).get("dia"), 10);
+            if (dia >= 1 && dia <= DIAS_ESCRITOS) {
+                this.scene.start("Escritorio", { partida: partidaDePrueba(dia) });
+            } else {
+                this.scene.start("Menu");
+            }
+        });
     }
 }

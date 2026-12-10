@@ -13,7 +13,7 @@ const config = {
     input: {
         activePointers: 2
     },
-    scene: [Carga, Escritorio, Diario]
+    scene: [Carga, Menu, Escritorio, Diario]
 };
 
 const juego = new Phaser.Game(config);

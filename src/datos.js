@@ -74,3 +74,37 @@ function desplazar(texto, cantidad) {
     }
     return resultado;
 }
+
+const SALUDOS = ["Querida mamá:", "Querida Ana:", "Querido hermano:", "Querida abuela:", "Querida Lucía:", "Querido papá:"];
+
+const DESPEDIDAS = ["Te quiere, {soldado}.", "Un abrazo fuerte, {soldado}.", "Con cariño, {soldado}."];
+
+const FRASES_PERMITIDAS = [
+    "Estoy bien, no te preocupes por mí.",
+    "La comida es mala, pero hay bastante.",
+    "Te extraño todos los días.",
+    "Dile a papá que cuide la huerta.",
+    "Aquí llueve casi todos los días.",
+    "Ayer cumplí {edad} años y me dieron un cigarro.",
+    "Guárdame sopa para cuando vuelva.",
+    "Mis botas ya tienen un hueco.",
+    "Rezo por ustedes cada noche.",
+    "Pasamos por un río muy bonito.",
+    "Escríbeme pronto, por favor.",
+    "Tengo un amigo nuevo, se llama {nombre}.",
+    "El sargento ronca como un oso.",
+    "Ya aprendí a coser mis botones."
+];
+
+const FRASES_PROHIBIDAS = [
+    { texto: "Estamos acampados cerca del {lugar}.", motivo: "lugar" },
+    { texto: "Desde el {lugar} se ve el humo del frente.", motivo: "lugar" },
+    { texto: "El sargento dice que el {lugar} es tranquilo.", motivo: "lugar" },
+    { texto: "En la compañía ya solo quedamos {efectivos}.", motivo: "cifra" },
+    { texto: "Ayer perdimos {bajas} hombres.", motivo: "cifra" },
+    { texto: "Dicen que el enemigo trae {tanques} tanques.", motivo: "cifra" },
+    { texto: "Nos dieron solo 20 balas a cada uno.", motivo: "cifra" },
+    { texto: "Mañana nos mueven hacia el {lugar}.", motivo: "plan" },
+    { texto: "Dicen que atacaremos al amanecer.", motivo: "plan" },
+    { texto: "El teniente dice que nos retiramos el jueves.", motivo: "plan" }
+];
