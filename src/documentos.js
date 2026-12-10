@@ -182,6 +182,24 @@ class FabricaDocumentos {
         });
     }
 
+    cifrado(info) {
+        const doc = crearDocumento({
+            tipo: "cifrado",
+            hoja: "tira_teletipo",
+            nombre: "Mensaje interceptado",
+            titulo: "INTERCEPTADO",
+            texto: desplazar(info.plano, this.dia.clave),
+            bandeja: "G2",
+            alArchivar: (d, clave) => {
+                if (clave === "G2" && d.estado.descifrado) {
+                    this.escena.usarInterceptado(info);
+                }
+            }
+        });
+        doc.plano = info.plano;
+        return doc;
+    }
+
     respuesta(texto, porTeletipo, alArchivar) {
         return crearDocumento({
             tipo: "informe",

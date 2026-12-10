@@ -48,7 +48,7 @@ function generarDia1() {
         llamada: azar(960, 1050)
     };
 
-    dia.rellenos = Phaser.Utils.Array.Shuffle(RELLENOS.slice()).slice(0, 2).map((r) => ({
+    dia.rellenos = Phaser.Utils.Array.Shuffle(RELLENOS.slice()).slice(0, 4).map((r) => ({
         titulo: r.titulo,
         bandeja: r.bandeja,
         texto: r.texto.replace("{nombre}", elegir(NOMBRES)).replace("{lugar}", elegir(lugares)),
@@ -59,6 +59,27 @@ function generarDia1() {
     if (Math.random() < 0.6) {
         const inicio = azar(720, 900);
         dia.lineaCortada = { inicio: inicio, fin: inicio + azar(90, 150) };
+    }
+
+    dia.clave = azar(3, 22);
+    dia.interceptados = [];
+    dia.interceptados.push({
+        hora: azar(560, 700),
+        efecto: "destino",
+        plano: sinAcentos("La columna de tanques ira hacia el " + dia.lugar2)
+    });
+    if (dia.lineaCortada) {
+        dia.interceptados.push({
+            hora: Math.max(430, dia.lineaCortada.inicio - azar(100, 160)),
+            efecto: "sabotaje",
+            plano: sinAcentos("Cortaremos su linea telefonica a las " + Math.floor(dia.lineaCortada.inicio / 60))
+        });
+    } else {
+        dia.interceptados.push({
+            hora: azar(720, 900),
+            efecto: "gasolina",
+            plano: sinAcentos("Nos queda poca gasolina esperamos camiones esta noche")
+        });
     }
 
     return dia;

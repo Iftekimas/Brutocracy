@@ -6,11 +6,12 @@ Jugar: https://iftekimas.github.io/Brutocracy/
 
 ## Cómo se juega el Día 1
 
-- Los papeles llegan por la ranura de la pared y por el teletipo a lo largo del día (06:00 a 20:00, unos 10 minutos reales).
+- Los papeles llegan por la ranura de la pared y por el teletipo a lo largo del día (06:00 a 20:00). Si no tienes nada pendiente en la mesa, el reloj corre 4 veces más rápido (verás » junto a la hora).
 - Toca un papel para leerlo. Ahí arrastra un sello (APROBADO o DENEGADO) y suéltalo sobre el papel; si es una orden, arrastra la pluma y firma a mano sobre la línea. Los sellos y la tinta no se borran.
 - Arrastra cada papel a su bandeja: G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística.
 - Las órdenes firmadas se despachan arrastrándolas a la ranura (mensajero: lento y se puede perder) o al teletipo (rápido, pero el enemigo puede escucharlo).
 - El mapa solo muestra lo que archivaste en G2 o G3. Cada ficha toma el color de la hora en que llegó su dato y se pone gris cuando el dato tiene más de 3 horas.
+- Llegan mensajes enemigos interceptados por el teletipo. Toca el libro de claves (abajo a la izquierda) para ver la clave del día, abre el mensaje y gira el disco con < y > hasta que A quede igual a la letra de la clave. Si lo descifras y lo archivas en G2 te adelantas al enemigo: ves hacia dónde va su columna o frustras el sabotaje de la línea.
 - El teléfono suena: contesta y responde con la cifra correcta. Si la línea está cortada, el teléfono y el teletipo no funcionan.
 - A las 20:00 el diario de guerra muestra aciertos, errores y consecuencias.
 
@@ -30,7 +31,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `index.html`: página del juego.
 - `lib/phaser.min.js`: Phaser 3.90.
 - `src/main.js`: configuración del juego.
-- `src/datos.js`: lugares, nombres, clima y textos.
+- `src/datos.js`: lugares, nombres, clima, textos y el cifrado César del disco.
 - `src/dia1.js`: genera un Día 1 distinto en cada partida.
 - `src/documentos.js`: cómo es cada papel y qué pasa cuando lo sellas, archivas o despachas.
 - `src/sonido.js`: sonidos hechos con código (sello, papel, teletipo, timbre, sirena).

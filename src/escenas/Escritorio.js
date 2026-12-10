@@ -1,4 +1,5 @@
-const MINUTOS_POR_SEGUNDO = new URLSearchParams(location.search).has("rapido") ? 14 : 1.4;
+const MINUTOS_POR_SEGUNDO = new URLSearchParams(location.search).has("rapido") ? 14 : 1.6;
+const ACELERACION_SIN_PENDIENTES = 4;
 const HORA_INICIO = 360;
 const HORA_FIN = 1200;
 
@@ -32,6 +33,8 @@ class Escritorio extends Phaser.Scene {
         this.ultimosTanques = null;
         this.enemigoVisto = false;
         this.mundo = { combustible: null, orden: null };
+        this.lineaProtegida = false;
+        this.acelerado = false;
 
         this.add.image(0, 0, "pared").setOrigin(0);
         this.add.image(0, 120, "escritorio").setOrigin(0);
@@ -81,12 +84,16 @@ class Escritorio extends Phaser.Scene {
         this.ficha2 = this.crearFicha(198, 86, "ficha_infanteria", "chincheta_azul", "2ª");
         this.fichaEnemigo = this.crearFicha(0, 0, "ficha_blindados", "chincheta_roja", "");
         this.fichaEnemigo.setVisible(false);
-        this.fichas = [this.ficha3, this.ficha2, this.fichaEnemigo];
+        this.fichaPrevista = this.crearFicha(0, 0, "ficha_blindados", "chincheta_amarilla", "?");
+        this.fichaPrevista.setAlpha(0.6).setVisible(false);
+        this.fichas = [this.ficha3, this.ficha2, this.fichaEnemigo, this.fichaPrevista];
     }
 
     crearMesa() {
-        this.add.image(8, 220, "libro_claves").setOrigin(0);
-        this.add.image(42, 230, "disco_cifrado").setOrigin(0);
+        const libro = this.add.image(8, 220, "libro_claves").setOrigin(0).setInteractive({ useHandCursor: true });
+        libro.on("pointerup", () => this.mostrarNota("Libro de claves · Día 1: A = " + ALFABETO[this.dia.clave], 6, 204));
+        const disco = this.add.image(42, 230, "disco_cifrado").setOrigin(0).setInteractive({ useHandCursor: true });
+        disco.on("pointerup", () => this.mostrarNota("Abre un mensaje interceptado para usar el disco", 6, 214));
         this.add.image(102, 122, "lampara").setOrigin(0).setDepth(50);
         this.add.image(100, 206, "maquina_escribir").setOrigin(0);
         this.add.image(436, 214, "caja_fuerte").setOrigin(0);
@@ -212,6 +219,9 @@ class Escritorio extends Phaser.Scene {
         this.programar(h.orden, () => this.llegaPorRanura(f.orden(), false));
         this.programar(h.reporte2, () => this.llegaPorTeletipo(f.reporte(2)));
         this.programar(h.llamada, () => this.intentarLlamada());
+        for (const info of this.dia.interceptados) {
+            this.programar(info.hora, () => this.llegaPorTeletipo(f.cifrado(info)));
+        }
         for (const r of this.dia.rellenos) {
             this.programar(r.hora, () => this.llegaPorRanura(f.relleno(r), false));
         }
@@ -229,7 +239,9 @@ class Escritorio extends Phaser.Scene {
         if (this.terminado) {
             return;
         }
-        this.minutos += (delta / 1000) * MINUTOS_POR_SEGUNDO;
+        this.acelerado = !this.hayPendientes();
+        const factor = this.acelerado ? ACELERACION_SIN_PENDIENTES : 1;
+        this.minutos += (delta / 1000) * MINUTOS_POR_SEGUNDO * factor;
         this.dibujarReloj();
 
         while (this.agenda.length > 0 && this.agenda[0].hora <= this.minutos) {
@@ -261,7 +273,7 @@ class Escritorio extends Phaser.Scene {
         this.manecillas.lineBetween(cx, cy, cx + Math.cos(anguloHora) * 7, cy + Math.sin(anguloHora) * 7);
         this.manecillas.lineStyle(1, 0x1a1614);
         this.manecillas.lineBetween(cx, cy, cx + Math.cos(anguloMinuto) * 12, cy + Math.sin(anguloMinuto) * 12);
-        this.textoHora.setText(textoHora(Math.min(this.minutos, HORA_FIN)));
+        this.textoHora.setText(textoHora(Math.min(this.minutos, HORA_FIN)) + (this.acelerado ? " »" : ""));
     }
 
     ponerEnMesa(doc, x, y) {
@@ -563,9 +575,58 @@ class Escritorio extends Phaser.Scene {
         }
         this.enemigoVisto = true;
         this.moverFicha(this.fichaEnemigo, LUGARES[lugar], etiqueta);
+        if (lugar === this.dia.lugar2) {
+            this.fichaPrevista.setVisible(false);
+        }
+    }
+
+    hayPendientes() {
+        if (this.vista || this.llamada.sonando || this.teletipoOcupado) {
+            return true;
+        }
+        return this.documentos.some((d) => d.tipo !== "circular" && d.sprite && d.sprite.active && !d.estado.archivado && !d.estado.despacho);
+    }
+
+    mostrarNota(texto, x, y) {
+        if (this.nota) {
+            this.nota.forEach((o) => o.destroy());
+        }
+        this.sonido.clic();
+        this.nota = this.globo(x, y, texto);
+        this.nota.forEach((o) => o.setDepth(o.depth + 100));
+        const nota = this.nota;
+        this.time.delayedCall(3500, () => {
+            nota.forEach((o) => o.destroy());
+            if (this.nota === nota) {
+                this.nota = null;
+            }
+        });
+    }
+
+    usarInterceptado(info) {
+        if (info.efecto === "destino") {
+            this.mundo.destinoConocido = true;
+            if (!this.enemigoVisto || this.fichaEnemigo.x !== LUGARES[this.dia.lugar2].x || this.fichaEnemigo.y !== LUGARES[this.dia.lugar2].y) {
+                this.moverFicha(this.fichaPrevista, LUGARES[this.dia.lugar2], "?");
+                this.fichaPrevista.setAlpha(0.6);
+            }
+        } else if (info.efecto === "sabotaje") {
+            if (this.minutos < this.dia.lineaCortada.inicio) {
+                this.lineaProtegida = true;
+                this.aviso("Guardias enviados a la línea", 330, 112);
+            }
+        } else if (info.efecto === "gasolina") {
+            this.mundo.gasolinaEnemiga = true;
+        }
     }
 
     cortarLinea() {
+        if (this.lineaProtegida) {
+            this.mundo.sabotajeFrustrado = true;
+            this.aviso("Sabotaje frustrado en la línea", 320, 112);
+            this.sonido.clic();
+            return;
+        }
         this.lineaCortada = true;
         this.sinLinea.setVisible(true);
         this.sonido.sirena();
@@ -579,6 +640,9 @@ class Escritorio extends Phaser.Scene {
     }
 
     restaurarLinea() {
+        if (this.mundo.sabotajeFrustrado) {
+            return;
+        }
         this.lineaCortada = false;
         this.sinLinea.setVisible(false);
         for (const luz of this.lamparas[2]) {
@@ -717,10 +781,11 @@ class Escritorio extends Phaser.Scene {
         objetos.push(fondo);
 
         const escala = doc.hoja === "tira_teletipo" ? 2 : 1;
-        const hoja = this.add.image(150, 135, doc.hoja).setScale(escala).setInteractive();
+        const centroY = doc.tipo === "cifrado" ? 62 : 135;
+        const hoja = this.add.image(150, centroY, doc.hoja).setScale(escala).setInteractive();
         objetos.push(hoja);
         const izq = Math.round(150 - (hoja.width * escala) / 2);
-        const arr = Math.round(135 - (hoja.height * escala) / 2);
+        const arr = Math.round(centroY - (hoja.height * escala) / 2);
         this.escribirDocumento(doc, izq, arr, objetos);
 
         const tinta = this.add.graphics();
@@ -730,6 +795,9 @@ class Escritorio extends Phaser.Scene {
         const pistas = [];
         if (doc.sello || doc.firma) {
             objetos.push(this.add.rectangle(244, 50, 72, doc.firma ? 140 : 96, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        }
+        if (doc.tipo === "cifrado") {
+            pistas.push("Gira el disco con la clave del día");
         }
         if (doc.sello) {
             pistas.push("Arrastra un sello sobre el papel");
@@ -760,6 +828,76 @@ class Escritorio extends Phaser.Scene {
         if (doc.firma) {
             this.crearPluma(doc, hoja, tinta, izq, arr, objetos);
         }
+        if (doc.tipo === "cifrado") {
+            this.crearDescifrador(doc, objetos);
+        }
+    }
+
+    crearDescifrador(doc, objetos) {
+        const x0 = 34;
+        const celda = 9;
+        const poner = (o) => {
+            o.setDepth(1300);
+            objetos.push(o);
+            return o;
+        };
+        poner(this.add.rectangle(24, 92, 252, 118, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        poner(this.add.text(30, 96, "DISCO DE CIFRADO", LETRA_TITULO));
+        poner(this.add.text(150, 97, "Clave en el libro de claves", LETRA).setColor("#6B5440"));
+
+        const filaPlano = [];
+        const filaCifra = [];
+        for (let i = 0; i < 26; i++) {
+            filaPlano.push(poner(this.add.text(x0 + i * celda, 110, ALFABETO[i], LETRA).setColor("#4A3A2C")));
+            filaCifra.push(poner(this.add.text(x0 + i * celda, 121, "", LETRA).setColor("#8B1E1E")));
+        }
+        poner(this.add.rectangle(x0 - 2, 119, 26 * celda + 2, 11).setOrigin(0).setStrokeStyle(1, 0x8b1e1e, 0.6));
+
+        const igual = poner(this.add.text(150, 140, "", LETRA_TITULO).setOrigin(0.5, 0));
+        const vista = poner(this.add.text(30, 156, "", LETRA).setWordWrapWidth(240));
+        const estado = poner(this.add.text(30, 196, "", LETRA));
+
+        if (doc.estado.giro === undefined) {
+            doc.estado.giro = 0;
+        }
+
+        const actualizar = () => {
+            const g = doc.estado.giro;
+            for (let i = 0; i < 26; i++) {
+                filaCifra[i].setText(ALFABETO[(i + g) % 26]);
+            }
+            igual.setText("A = " + ALFABETO[g]);
+            vista.setText("Texto: " + desplazar(doc.texto, -g));
+            if (g === this.dia.clave && !doc.estado.descifrado) {
+                doc.estado.descifrado = true;
+                this.sonido.sello();
+                this.aviso("¡Descifrado!", 120, 180);
+            }
+            if (doc.estado.descifrado) {
+                estado.setText("DESCIFRADO · archívalo en G2 para usarlo").setColor("#5C6B3A");
+                vista.setColor("#1A1614");
+            } else {
+                estado.setText("Sin descifrar").setColor("#8C7A5B");
+                vista.setColor("#8C7A5B");
+            }
+        };
+
+        const flecha = (x, texto, paso) => {
+            const boton = poner(this.add.rectangle(x, 134, 46, 16, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+            poner(this.add.text(x + 23, 138, texto, LETRA_TITULO).setOrigin(0.5, 0));
+            boton.setInteractive({ useHandCursor: true });
+            boton.on("pointerup", () => {
+                if (doc.estado.descifrado) {
+                    return;
+                }
+                doc.estado.giro = (doc.estado.giro + paso + 26) % 26;
+                this.sonido.clic();
+                actualizar();
+            });
+        };
+        flecha(34, "<", -1);
+        flecha(222, ">", 1);
+        actualizar();
     }
 
     crearHerramientas() {
@@ -1096,6 +1234,11 @@ class Escritorio extends Phaser.Scene {
             }
         }
 
+        const descifrados = this.documentos.filter((d) => d.tipo === "cifrado" && d.estado.descifrado).length;
+        for (let i = 0; i < descifrados; i++) {
+            marcar(true, "Descifraste un mensaje enemigo.");
+        }
+
         const r = this.llamada.resultado;
         if (r === "correcta") {
             marcar(true, "Le diste al coronel la cifra correcta.");
@@ -1131,8 +1274,17 @@ class Escritorio extends Phaser.Scene {
         if (!this.enemigoVisto) {
             consecuencias.push("El mapa nunca mostró la columna enemiga: ningún reporte llegó a G2.");
         }
-        if (this.dia.lineaCortada) {
+        if (this.dia.lineaCortada && !this.mundo.sabotajeFrustrado) {
             consecuencias.push("La línea estuvo cortada de " + textoHora(this.dia.lineaCortada.inicio) + " a " + textoHora(this.dia.lineaCortada.fin) + ".");
+        }
+        if (this.mundo.sabotajeFrustrado) {
+            consecuencias.push("Descifraste el aviso de sabotaje: la línea nunca se cortó.");
+        }
+        if (this.mundo.destinoConocido) {
+            consecuencias.push("Supiste antes que nadie hacia dónde iba la columna enemiga.");
+        }
+        if (this.mundo.gasolinaEnemiga) {
+            consecuencias.push("Sabes que al enemigo le falta gasolina.");
         }
         if (this.mundo.combustible === true) {
             consecuencias.push("Entregaste " + this.dia.bidones + " bidones; quedan " + (this.dia.reserva - this.dia.bidones) + " en reserva.");

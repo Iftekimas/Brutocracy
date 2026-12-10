@@ -43,11 +43,34 @@ const RELLENOS = [
     { titulo: "INVENTARIO DE MUNICIÓN", bandeja: "G4", texto: "Depósito norte: 40 cajas de fusil, 12 de ametralladora, 3 de morteros. Faltan 2 cajas respecto a ayer." },
     { titulo: "AVISO DE SIMULACRO", bandeja: "G3", texto: "Mañana a las 05:00 simulacro de apagón en todo el cuartel. Ningún vehículo con luces." },
     { titulo: "INFORME DE PRISIONERO", bandeja: "G2", texto: "Capturado un explorador enemigo cerca del {lugar}. Dice que su unidad tiene hambre y poca gasolina." },
-    { titulo: "QUEJA DEL RANCHO", bandeja: "G4", texto: "La 3.ª Compañía informa que el pan llega mohoso desde hace tres días." }
+    { titulo: "QUEJA DEL RANCHO", bandeja: "G4", texto: "La 3.ª Compañía informa que el pan llega mohoso desde hace tres días." },
+    { titulo: "TRASLADO", bandeja: "G1", texto: "El sargento {nombre} pasa de la 3.ª a la 2.ª Compañía a partir de mañana." },
+    { titulo: "FOTOGRAFÍA AÉREA", bandeja: "G2", texto: "El avión de reconocimiento vio humo y movimiento de camiones cerca del {lugar}." },
+    { titulo: "PLAN DE PATRULLAS", bandeja: "G3", texto: "Esta noche patrulla de 8 hombres hacia el {lugar}. Salida a las 22:00." },
+    { titulo: "VALE DE GASOLINA", bandeja: "G4", texto: "Taller mecánico: se usaron 3 bidones para el camión del correo." }
 ];
 
 function textoHora(minutos) {
     const h = Math.floor(minutos / 60);
     const m = Math.floor(minutos % 60);
     return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+const ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function sinAcentos(texto) {
+    return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+}
+
+function desplazar(texto, cantidad) {
+    let resultado = "";
+    for (const letra of texto) {
+        const i = ALFABETO.indexOf(letra);
+        if (i === -1) {
+            resultado += letra;
+        } else {
+            resultado += ALFABETO[(i + cantidad + 26) % 26];
+        }
+    }
+    return resultado;
 }
