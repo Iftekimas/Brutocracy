@@ -1,6 +1,7 @@
 const MANANA = {
     1: "Mañana: llega la censura de cartas.",
-    2: "El Día 3 todavía no está escrito."
+    2: "Mañana: mensajes FLASH y palomas mensajeras.",
+    3: "El Día 4 todavía no está escrito."
 };
 
 class Diario extends Phaser.Scene {
@@ -21,6 +22,7 @@ class Diario extends Phaser.Scene {
         ponerLados(this, 0x555555);
         seguirPantalla(this);
         botonPantallaCompleta(this);
+        botonSonido(this);
         this.add.rectangle(20, 10, 440, 250, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440);
 
         this.add.text(32, 18, "DIARIO DE GUERRA · DÍA " + numero, LETRA_TITULO);

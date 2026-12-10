@@ -8,6 +8,8 @@ function crearDocumento(datos) {
         texto: datos.texto || "",
         campos: datos.campos || null,
         censura: datos.censura || false,
+        precedencia: datos.precedencia || null,
+        limite: datos.limite || null,
         frases: datos.frases || null,
         bandeja: datos.bandeja || null,
         sello: datos.sello || null,
@@ -37,6 +39,8 @@ class FabricaDocumentos {
         let texto = "Escribiente: archiva cada papel en su bandeja. G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística. Toca un papel para leerlo, sellarlo o firmarlo. Las órdenes firmadas se despachan: a la ranura (mensajero, lento) o al teletipo (rápido, pero el enemigo escucha).";
         if (this.dia.numero === 2) {
             texto = "Desde hoy se censura el correo de la tropa. Tache con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Lo demás se deja. Cartas censuradas a G1. Recuerde: la clave de cifrado cambia cada día.";
+        } else if (this.dia.numero >= 3) {
+            texto = "Desde hoy los mensajes llevan precedencia: FLASH (atender ya) e INMEDIATO (dentro de la hora). Puede sellar FLASH una orden urgente: sale antes por teletipo. Quien abuse del FLASH satura la línea. Las palomas de la jaula llevan órdenes al frente aunque no haya línea.";
         }
         return crearDocumento({
             tipo: "circular",
@@ -93,7 +97,9 @@ class FabricaDocumentos {
         } else {
             lugar = d.lugar2;
             tanques = d.tanques2;
-            if (d.lugar2 === d.lugar1) {
+            if (d.numero >= 3) {
+                texto = (d.lugar2 === d.lugar1 ? "LA COLUMNA DE " + tanques + " TANQUES SE PREPARA PARA ATACAR EN EL " : "LA COLUMNA DE " + tanques + " TANQUES AVANZA HACIA EL ") + lugar.toUpperCase() + ".";
+            } else if (d.lugar2 === d.lugar1) {
                 texto = "CORRIGE REPORTE ANTERIOR: SON " + tanques + " TANQUES, NO " + d.tanques1 + ". SIGUEN EN EL " + lugar.toUpperCase() + ".";
             } else {
                 texto = "LA COLUMNA DE " + tanques + " TANQUES SE MOVIÓ AL " + lugar.toUpperCase() + ".";
@@ -106,6 +112,7 @@ class FabricaDocumentos {
             titulo: "TELETIPO",
             texto: texto,
             bandeja: "G2",
+            precedencia: d.numero >= 3 && numero === 2 ? "FLASH" : null,
             alArchivar: (d2, clave) => {
                 if (clave === "G2") {
                     this.escena.verEnemigo(lugar, tanques);
@@ -146,9 +153,10 @@ class FabricaDocumentos {
 
     combustible() {
         const d = this.dia;
-        const unidad = d.orden.unidad;
+        const unidad = d.pedidoUnidad || d.orden.unidad;
         return crearDocumento({
             tipo: "combustible",
+            precedencia: d.numero >= 3 ? "INMEDIATO" : null,
             hoja: "orden",
             nombre: "Pedido de combustible",
             titulo: "PEDIDO DE COMBUSTIBLE",
@@ -169,7 +177,9 @@ class FabricaDocumentos {
             nombre: "Orden del coronel",
             titulo: "ORDEN DE OPERACIONES",
             de: CORONEL,
-            texto: this.dia.orden.texto + " Cumplir hoy mismo. Sellar, firmar y despachar.",
+            texto: this.dia.orden.texto + (this.dia.orden.tipo === "retirada" ? " Sellar, firmar y despachar YA." : " Cumplir hoy mismo. Sellar, firmar y despachar."),
+            precedencia: this.dia.orden.tipo === "retirada" ? "FLASH" : null,
+            limite: this.dia.orden.limite || null,
             sello: "APROBADO",
             firma: true,
             despachable: true,
@@ -207,6 +217,46 @@ class FabricaDocumentos {
         return doc;
     }
 
+    ordenRutina() {
+        return crearDocumento({
+            tipo: "ordenRutina",
+            hoja: "orden",
+            nombre: "Orden de rutina",
+            titulo: "ORDEN DE RUTINA",
+            de: CORONEL,
+            texto: this.dia.ordenRutina.texto + " Sellar, firmar y despachar.",
+            sello: "APROBADO",
+            firma: true,
+            despachable: true,
+            alDespachar: (doc, via) => this.escena.enviarRutina(doc, via)
+        });
+    }
+
+    emboscada() {
+        const e = this.dia.emboscada;
+        return crearDocumento({
+            tipo: "emboscada",
+            hoja: "tira_teletipo",
+            nombre: "Aviso de emboscada",
+            titulo: "FLASH",
+            texto: "EMBOSCADA ANOCHE EN EL " + e.lugar.toUpperCase() + " CONTRA UNA PATRULLA DE LA 3.ª. " + e.bajas + " BAJAS. EL ENEMIGO SABÍA QUE ESTÁBAMOS AHÍ.",
+            bandeja: "G3",
+            precedencia: "FLASH"
+        });
+    }
+
+    queja(q) {
+        return crearDocumento({
+            tipo: "queja",
+            hoja: "carta",
+            nombre: "Queja de " + q.de,
+            titulo: "CORREO CIVIL",
+            de: q.de,
+            texto: q.texto,
+            bandeja: "G1"
+        });
+    }
+
     cartaCensura(c) {
         return crearDocumento({
             tipo: "carta",
@@ -215,7 +265,7 @@ class FabricaDocumentos {
             titulo: "CORREO DE CAMPAÑA",
             de: "Sdo. " + c.soldado,
             censura: true,
-            frases: c.frases.map((f) => ({ texto: f.texto, prohibida: f.prohibida, motivo: f.motivo || null })),
+            frases: c.frases.map((f) => ({ texto: f.texto, prohibida: f.prohibida, motivo: f.motivo || null, lugar: f.lugar || null })),
             bandeja: "G1"
         });
     }
@@ -232,6 +282,8 @@ class FabricaDocumentos {
             texto = "La " + unidad + " Compañía nunca recibió la orden de ayer. El mensajero no apareció. Sigue en su posición.";
         } else if (n.resultado === "invalida") {
             texto = "Ayer la " + unidad + " Compañía rechazó una orden sin sello o sin firma. Que no se repita.";
+        } else if (n.resultado === "tarde") {
+            texto = "La orden de ayer llegó tarde. La " + unidad + " Compañía fue sorprendida antes de poder moverse.";
         } else if (n.resultado === "sinCombustible") {
             texto = "La " + unidad + " Compañía no pudo moverse: nunca le llegó la gasolina.";
         } else {

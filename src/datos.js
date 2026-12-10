@@ -108,3 +108,11 @@ const FRASES_PROHIBIDAS = [
     { texto: "Dicen que atacaremos al amanecer.", motivo: "plan" },
     { texto: "El teniente dice que nos retiramos el jueves.", motivo: "plan" }
 ];
+
+const QUEJAS = [
+    "¿Por qué la carta de mi hijo llegó llena de tachones? Solo hablaba de la comida y de su perro. Exijo saber si está bien.",
+    "Recibí una carta de mi esposo con la mitad tachada en negro. ¿Qué me están ocultando? No duermo desde entonces.",
+    "Mi nieto me escribió y no se entiende nada: todo negro. Una abuela tiene derecho a leer a su nieto."
+];
+
+const APELLIDOS_CIVILES = ["Sra. Rocha", "Sra. Lenz", "Sra. Vasko", "Sra. Moll", "Sra. Brandt", "Sra. Kessel"];

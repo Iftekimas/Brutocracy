@@ -52,6 +52,14 @@ const NOTAS = {
         va: NOMBRE_BANDEJA.G2,
         porque: "Es un mensaje del enemigo. En el libro rojo busca la fila del día de hoy, gira el disco hasta esa letra y pulsa PROBAR. Cada clave equivocada cuesta 20 minutos; a la tercera, el mensaje se arruina."
     },
+    ordenFlash: {
+        va: "No se archiva: se despacha",
+        porque: "Orden FLASH: tiene que LLEGAR antes del ataque. El mensajero tarda más de una hora; el teletipo es rápido si hay línea; la paloma vuela aunque la corten. Con el sello FLASH sale antes por teletipo."
+    },
+    ordenRutina: {
+        va: "No se archiva: se despacha",
+        porque: "Es rutina: no tiene prisa, cualquier canal sirve. No le pongas FLASH: satura el teletipo y el comisario lo anota."
+    },
     censura: {
         va: NOMBRE_BANDEJA.G1,
         porque: "Tacha con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Deja el resto: si tachas de más, la tropa pierde la moral. La tinta no se borra."
@@ -103,6 +111,18 @@ const EVENTOS = {
         texto: "Carta de un soldado. Antes de que salga, ábrela y tacha con el rotulador todo lo que ayude al enemigo: lugares, cifras y planes. Después, a G1.",
         zona: [150, 126, 186, 134]
     },
+    inicio3: {
+        texto: "Día 3. Hoy los papeles traen urgencia: FLASH es ya, INMEDIATO es dentro de la hora. Y si cortan la línea, tienes palomas. Lo que dejaste pasar ayer en las cartas, hoy se paga.",
+        zona: null
+    },
+    flash: {
+        texto: "Un FLASH. Mira la etiqueta roja sobre el papel: son los minutos que te quedan. Atiéndelo antes que cualquier otra cosa.",
+        zona: [150, 126, 186, 134]
+    },
+    palomas: {
+        texto: "La jaula de palomas: arrastra hasta ella una orden sellada y firmada. La paloma la lleva al frente aunque no haya línea. Tienes pocas, y no todas llegan.",
+        zona: [416, 66, 59, 52]
+    },
     rapido: {
         texto: "Cuando no tienes nada pendiente, el reloj corre más rápido: fíjate en el » junto a la hora. Cuando llegue algo, vuelve a la normalidad.",
         zona: [310, 14, 44, 54]
@@ -131,7 +151,8 @@ class Tutorial {
         if (!this.activo || this.vistos[clave]) {
             return;
         }
-        if (!this.completo && clave !== "inicio2" && clave !== "censura") {
+        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"] };
+        if (!this.completo && !(permitidos[this.escena.dia.numero] || []).includes(clave)) {
             return;
         }
         this.vistos[clave] = true;
@@ -204,12 +225,15 @@ class Tutorial {
         if (!this.activo) {
             return;
         }
-        if (!this.completo && !doc.censura) {
+        const ordenDia3 = this.escena.dia.numero >= 3 && (doc.tipo === "orden" || doc.tipo === "ordenRutina");
+        if (!this.completo && !doc.censura && !ordenDia3) {
             return;
         }
         let nota = NOTAS[doc.tipo];
         if (doc.censura) {
             nota = NOTAS.censura;
+        } else if (ordenDia3) {
+            nota = doc.tipo === "orden" ? NOTAS.ordenFlash : NOTAS.ordenRutina;
         } else if (doc.tipo === "relleno") {
             nota = { va: NOMBRE_BANDEJA[doc.bandeja], porque: POR_QUE_RELLENO[doc.bandeja] };
         }

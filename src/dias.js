@@ -98,7 +98,8 @@ function generarDia(p) {
             llamada: azar(930, 1030)
         };
         dia.carta = null;
-        dia.cartas = [azar(400, 470), azar(520, 620), azar(700, 800), azar(880, 1000)].map((hora) => generarCartaCensura(dia, hora));
+        const horasCartas = numero === 2 ? [azar(400, 470), azar(520, 620), azar(700, 800), azar(880, 1000)] : [azar(420, 520), azar(780, 900)];
+        dia.cartas = horasCartas.map((hora) => generarCartaCensura(dia, hora));
     }
 
     dia.rellenos = mezclar(RELLENOS).slice(0, 4).map((r) => ({
@@ -142,12 +143,85 @@ function generarDia(p) {
         });
     }
 
+    if (numero >= 3) {
+        prepararDia3(dia, p);
+    }
+
     return dia;
 }
 
-function rellenarFrase(texto, dia) {
+function prepararDia3(dia, p) {
+    const lugares = Object.keys(LUGARES);
+
+    dia.emboscada = null;
+    const filtraciones = p.filtraciones || [];
+    if (filtraciones.length > 0) {
+        const conLugar = filtraciones.find((f) => f.lugar);
+        const bajas = Math.min(12, 3 + filtraciones.length * 2);
+        dia.emboscada = { lugar: conLugar ? conLugar.lugar : elegir(lugares), bajas: bajas, hora: azar(400, 440) };
+        const parte = dia.parte;
+        parte.bajas += bajas;
+        parte.real = parte.ayer - parte.bajas + parte.reemplazos;
+        parte.escrito = parte.conError ? parte.real + elegir([-3, -2, -1, 1, 2, 3]) : parte.real;
+    }
+
+    dia.quejas = [];
+    const cuantasQuejas = Math.min(3, p.tachonesAyer || 0);
+    for (let i = 0; i < cuantasQuejas; i++) {
+        dia.quejas.push({ hora: azar(450, 950), texto: QUEJAS[i % QUEJAS.length], de: elegir(APELLIDOS_CIVILES) });
+    }
+
+    let donde2 = null;
+    if (dia.noticia && dia.noticia.resultado === "cumplida" && dia.noticia.unidad === "2.ª") {
+        donde2 = dia.noticia.lugar;
+    } else if (p.mapa) {
+        donde2 = lugares.find((l) => LUGARES[l].x === p.mapa.ficha2.x && LUGARES[l].y === p.mapa.ficha2.y) || null;
+    }
+    const lugarAtaque = donde2 || elegir(lugares.filter((l) => l !== dia.lugar1));
+    dia.lugar2 = lugarAtaque;
+    const lugarSeguro = elegir(lugares.filter((l) => l !== lugarAtaque && l !== dia.lugar1));
+
+    const horaOrden = azar(620, 680);
+    const horaAtaque = horaOrden + azar(80, 110);
+    dia.horas.orden = horaOrden;
+    dia.horas.reporte2 = horaOrden - azar(20, 40);
+    dia.orden = {
+        unidad: "2.ª",
+        tipo: "retirada",
+        lugar: lugarSeguro,
+        lugarAtaque: lugarAtaque,
+        limite: horaAtaque,
+        texto: "La columna enemiga atacará el " + lugarAtaque + " a las " + textoHora(horaAtaque) + ". Retirar la 2.ª Compañía al " + lugarSeguro + " antes de esa hora."
+    };
+    dia.pedidoUnidad = "3.ª";
+    dia.ordenRutina = {
+        hora: azar(860, 960),
+        texto: "Mañana la 3.ª Compañía irá por víveres al depósito del " + elegir(lugares) + ". Sin prisa: es rutina."
+    };
+
+    dia.lineaCortada = null;
+    if (Math.random() < 0.75) {
+        const inicio = horaOrden + azar(-20, 10);
+        dia.lineaCortada = { inicio: inicio, fin: inicio + azar(120, 180) };
+    }
+    dia.interceptados = dia.interceptados.filter((i) => i.efecto !== "sabotaje" && i.efecto !== "gasolina" && i.efecto !== "destino");
+    dia.interceptados.push({
+        hora: azar(520, horaOrden - 60),
+        efecto: "destino",
+        plano: sinAcentos("Atacaremos el " + lugarAtaque + " a las " + Math.floor(horaAtaque / 60))
+    });
+    if (dia.lineaCortada) {
+        dia.interceptados.push({
+            hora: Math.max(430, dia.lineaCortada.inicio - azar(100, 160)),
+            efecto: "sabotaje",
+            plano: sinAcentos("Cortaremos su linea telefonica a las " + Math.floor(dia.lineaCortada.inicio / 60))
+        });
+    }
+}
+
+function rellenarFrase(texto, dia, lugar) {
     return texto
-        .replace("{lugar}", elegir(Object.keys(LUGARES)))
+        .replace("{lugar}", lugar || elegir(Object.keys(LUGARES)))
         .replace("{efectivos}", dia.parte.real)
         .replace("{bajas}", dia.parte.bajas)
         .replace("{tanques}", dia.tanques1)
@@ -160,7 +234,8 @@ function generarCartaCensura(dia, hora) {
     const cuantas = elegir([0, 1, 1, 2, 2, 3]);
     const cuerpo = [];
     for (const f of mezclar(FRASES_PROHIBIDAS).slice(0, cuantas)) {
-        cuerpo.push({ texto: rellenarFrase(f.texto, dia), prohibida: true, motivo: f.motivo });
+        const lugar = f.texto.includes("{lugar}") ? elegir(Object.keys(LUGARES)) : null;
+        cuerpo.push({ texto: rellenarFrase(f.texto, dia, lugar), prohibida: true, motivo: f.motivo, lugar: lugar });
     }
     for (const texto of mezclar(FRASES_PERMITIDAS).slice(0, 4 - cuantas)) {
         cuerpo.push({ texto: rellenarFrase(texto, dia), prohibida: false });

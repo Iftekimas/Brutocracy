@@ -8,7 +8,20 @@ Jugar: https://iftekimas.github.io/Brutocracy/
 
 Al abrir el juego aparece el menú: **Nueva partida** o **Continuar**. La partida se guarda en el navegador al empezar cada día y al terminarlo. Lo que pasa un día sigue al siguiente: los soldados, la gasolina de reserva, dónde quedó el enemigo, lo que sabías en el mapa (llega en gris porque ya es viejo) y qué pasó con tu orden, que te cuenta el "Informe de la noche". En el diario de guerra puedes pasar al día siguiente o repetir el día.
 
-Por ahora hay 2 días escritos.
+Por ahora hay 3 días escritos.
+
+## Día 3: FLASH y palomas
+
+- Lo de ayer se paga: si en el Día 2 dejaste pasar datos en las cartas, llega un FLASH de emboscada y el parte trae más bajas. Si tachaste de más, llegan quejas de las familias.
+- Los papeles urgentes llevan una etiqueta encima con los minutos que quedan: **FLASH** (40 min) e **INMEDIATO** (90 min). Si los archivas tarde, cuenta como error.
+- La orden del día es una **retirada FLASH**: tiene que llegar a la 2.ª Compañía antes de la hora del ataque. El mensajero tarda más de una hora, el teletipo es rápido si hay línea y la paloma vuela aunque la corten.
+- Las órdenes tienen un tercer sello, **FLASH**: por teletipo salen en 5-10 min en vez de 15-30. Si se lo pones a la orden de rutina, saturas el teletipo una hora y el comisario lo anota.
+- **Palomas**: arrastra una orden sellada y firmada a la jaula. Hay 3 por partida (la etiqueta de la jaula dice cuántas quedan) y algunas se pierden con mal clima.
+
+## Sonido y sin internet
+
+- Ambiente hecho con código: lluvia, viento con niebla o nieve, artillería lejana (más seguida cada día) y una máquina de escribir en la otra sala. El botón del parlante, arriba a la derecha, lo silencia y se recuerda.
+- `sw.js` guarda el juego en el teléfono: después de abrirlo una vez con internet, funciona sin conexión. Si agregas o quitas archivos, corre `python herramientas/actualizar_sw.py` para actualizar la lista.
 
 ## Pantallas anchas
 
@@ -67,6 +80,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `assets/img/`: los assets en PNG. Los documentos tienen versión grande y `_mesa`.
 - `assets/fuentes/`: fuentes pixel Tiny5 y Silkscreen (licencia OFL, incluida).
 - `herramientas/limpiar_assets.py`: el script que convirtió las imágenes de Gemini en estos PNG.
+- `herramientas/actualizar_sw.py`: actualiza la lista de archivos que se guardan para jugar sin internet.
 
 ## Volver a limpiar assets
 

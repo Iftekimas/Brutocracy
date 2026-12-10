@@ -8,6 +8,8 @@ const LETRA_TITULO = { fontFamily: "Silkscreen", fontSize: "8px", color: "#1A161
 
 const ZONA_RANURA = new Phaser.Geom.Rectangle(4, 6, 60, 40);
 const ZONA_TELETIPO = new Phaser.Geom.Rectangle(392, 120, 50, 62);
+const ZONA_PALOMAS = new Phaser.Geom.Rectangle(418, 68, 55, 48);
+const MINUTOS_URGENCIA = { FLASH: 40, INMEDIATO: 90 };
 
 class Escritorio extends Phaser.Scene {
     constructor() {
@@ -43,6 +45,8 @@ class Escritorio extends Phaser.Scene {
         this.mundo = { combustible: null, orden: null };
         this.lineaProtegida = false;
         this.acelerado = false;
+        this.palomas = this.partida.palomas === undefined ? 3 : this.partida.palomas;
+        this.saturadoHasta = 0;
 
         this.add.image(0, 0, "pared").setOrigin(0);
         this.add.image(0, 120, "escritorio").setOrigin(0);
@@ -63,7 +67,30 @@ class Escritorio extends Phaser.Scene {
         this.tutorial = new Tutorial(this);
         this.programarDia();
         this.mostrarTitulo("DÍA " + this.dia.numero, CLIMAS[this.dia.clima].nombre);
-        this.time.delayedCall(2500, () => this.tutorial.evento(this.dia.numero === 1 ? "inicio" : "inicio2"));
+        this.iniciarAmbiente();
+        this.time.delayedCall(2500, () => this.tutorial.evento(["inicio", "inicio2", "inicio3"][Math.min(this.dia.numero, 3) - 1]));
+    }
+
+    iniciarAmbiente() {
+        const clima = this.dia.clima;
+        if (clima === "lluvia") {
+            this.sonido.lluvia();
+        } else if (clima === "nieve") {
+            this.sonido.viento(0.05);
+        } else if (clima === "niebla") {
+            this.sonido.viento(0.025);
+        }
+        const artilleria = () => {
+            this.sonido.canonazo(Math.random() < 0.15 * this.dia.numero);
+            this.time.delayedCall(Phaser.Math.Between(14000, 40000) / (0.6 + this.dia.numero * 0.4), artilleria);
+        };
+        const maquina = () => {
+            this.sonido.tecleo();
+            this.time.delayedCall(Phaser.Math.Between(20000, 50000), maquina);
+        };
+        this.time.delayedCall(Phaser.Math.Between(6000, 15000), artilleria);
+        this.time.delayedCall(Phaser.Math.Between(8000, 20000), maquina);
+        this.events.once("shutdown", () => this.sonido.detenerAmbiente());
     }
 
     crearLados() {
@@ -105,6 +132,7 @@ class Escritorio extends Phaser.Scene {
 
         seguirPantalla(this, (margen) => this.colocarLados(margen));
         botonPantallaCompleta(this);
+        botonSonido(this);
     }
 
     colocarLados(margen) {
@@ -130,6 +158,18 @@ class Escritorio extends Phaser.Scene {
         this.tablero = this.add.image(360, 16, "tablero_luces").setOrigin(0);
         this.add.rectangle(412, 116, 68, 4, 0x4a3a2c).setOrigin(0);
         this.add.image(418, 68, "jaula_palomas").setOrigin(0);
+        this.etiquetaPalomas = null;
+        if (this.dia.numero >= 3) {
+            this.add.rectangle(452, 70, 20, 10, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440).setDepth(4);
+            this.etiquetaPalomas = this.add.text(462, 71, "", LETRA).setOrigin(0.5, 0).setDepth(5);
+            this.escribirPalomas();
+        }
+    }
+
+    escribirPalomas() {
+        if (this.etiquetaPalomas) {
+            this.etiquetaPalomas.setText("x" + this.palomas).setColor(this.palomas > 0 ? "#1A1614" : "#C23B22");
+        }
     }
 
     crearFicha(x, y, clave, chincheta, etiqueta) {
@@ -345,6 +385,15 @@ class Escritorio extends Phaser.Scene {
         for (const c of this.dia.cartas) {
             this.programar(c.hora, () => this.llegaPorRanura(f.cartaCensura(c), false));
         }
+        if (this.dia.emboscada) {
+            this.programar(this.dia.emboscada.hora, () => this.llegaPorTeletipo(f.emboscada()));
+        }
+        for (const q of this.dia.quejas || []) {
+            this.programar(q.hora, () => this.llegaPorRanura(f.queja(q), true));
+        }
+        if (this.dia.ordenRutina) {
+            this.programar(this.dia.ordenRutina.hora, () => this.llegaPorRanura(f.ordenRutina(), false));
+        }
         this.programar(h.combustible, () => this.llegaPorRanura(f.combustible(), true));
         this.programar(h.orden, () => this.llegaPorRanura(f.orden(), false));
         this.programar(h.reporte2, () => this.llegaPorTeletipo(f.reporte(2)));
@@ -380,6 +429,8 @@ class Escritorio extends Phaser.Scene {
         while (this.agenda.length > 0 && this.agenda[0].hora <= this.minutos) {
             this.agenda.shift().accion();
         }
+
+        this.actualizarUrgencias();
 
         for (const grupo of this.fichas) {
             if (!grupo.viejo && this.minutos - grupo.horaDato > 180) {
@@ -420,6 +471,22 @@ class Escritorio extends Phaser.Scene {
         doc.sprite = sprite;
         doc.marcaSello = this.add.rectangle(0, 0, 6, 3, 0xc23b22).setVisible(false);
         doc.marcaFirma = this.add.rectangle(0, 0, 8, 1, 0x2e2620).setVisible(false);
+        doc.marcaUrgencia = null;
+        if (doc.precedencia) {
+            if (!doc.limite) {
+                doc.limite = this.minutos + MINUTOS_URGENCIA[doc.precedencia];
+            }
+            const color = doc.precedencia === "FLASH" ? 0xc23b22 : 0xd9a441;
+            const fondo = this.add.rectangle(0, 0, 40, 9, color).setOrigin(0);
+            const texto = this.add.text(2, 0, "", LETRA).setColor(doc.precedencia === "FLASH" ? "#F4EED8" : "#1A1614");
+            doc.marcaUrgencia = this.add.container(0, 0, [fondo, texto]);
+            doc.marcaUrgencia.fondo = fondo;
+            doc.marcaUrgencia.texto = texto;
+            this.escribirUrgencia(doc);
+            if (doc.precedencia === "FLASH") {
+                this.tutorial.evento("flash");
+            }
+        }
         this.moverMarcas(doc);
 
         sprite.on("dragstart", () => {
@@ -444,10 +511,40 @@ class Escritorio extends Phaser.Scene {
         return sprite;
     }
 
+    escribirUrgencia(doc) {
+        const m = doc.marcaUrgencia;
+        const resto = Math.ceil(doc.limite - this.minutos);
+        if (resto === doc.ultimoResto) {
+            return;
+        }
+        doc.ultimoResto = resto;
+        const nombre = doc.precedencia === "FLASH" ? "FLASH" : "INMED.";
+        m.texto.setText(resto > 0 ? nombre + " " + resto + "'" : nombre + " TARDE");
+        m.fondo.width = m.texto.width + 4;
+        if (resto <= 0) {
+            m.fondo.setFillStyle(0x4a3a2c);
+            m.texto.setColor("#F4EED8");
+        }
+    }
+
+    actualizarUrgencias() {
+        for (const doc of this.documentos) {
+            if (!doc.marcaUrgencia || !doc.marcaUrgencia.active) {
+                continue;
+            }
+            this.escribirUrgencia(doc);
+            const resto = doc.limite - this.minutos;
+            doc.marcaUrgencia.setAlpha(resto > 0 && resto < 10 && Math.floor(this.time.now / 300) % 2 === 0 ? 0.35 : 1);
+        }
+    }
+
     moverMarcas(doc) {
         const s = doc.sprite;
         doc.marcaSello.setPosition(Math.round(s.x + s.width / 2 - 6), Math.round(s.y - s.height / 2 + 5)).setDepth(s.depth + 0.5);
         doc.marcaFirma.setPosition(Math.round(s.x - s.width / 2 + 8), Math.round(s.y + s.height / 2 - 5)).setDepth(s.depth + 0.5);
+        if (doc.marcaUrgencia) {
+            doc.marcaUrgencia.setPosition(Math.round(s.x - s.width / 2), Math.round(s.y - s.height / 2 - 8)).setDepth(s.depth + 0.6);
+        }
     }
 
     llegaPorRanura(doc, conMensajero) {
@@ -468,6 +565,9 @@ class Escritorio extends Phaser.Scene {
         }
         if (doc.tipo === "orden") {
             this.tutorial.evento("orden");
+            if (this.dia.numero >= 3) {
+                this.tutorial.evento("palomas");
+            }
         }
         if (doc.censura) {
             this.tutorial.evento("censura");
@@ -475,8 +575,16 @@ class Escritorio extends Phaser.Scene {
     }
 
     llegaPorTeletipo(doc) {
+        if (doc.precedencia !== "FLASH" && this.minutos < this.saturadoHasta) {
+            this.programar(this.saturadoHasta, () => this.llegaPorTeletipo(doc));
+            return;
+        }
         if (this.lineaCortada || this.teletipoOcupado) {
-            this.colaTeletipo.push(doc);
+            if (doc.precedencia === "FLASH") {
+                this.colaTeletipo.unshift(doc);
+            } else {
+                this.colaTeletipo.push(doc);
+            }
             return;
         }
         this.teletipoOcupado = true;
@@ -559,6 +667,23 @@ class Escritorio extends Phaser.Scene {
             }
             return;
         }
+        if (ZONA_PALOMAS.contains(s.x, s.y)) {
+            if (!doc.despachable) {
+                this.aviso("Las palomas solo llevan órdenes", 380, 60);
+                this.devolver(doc);
+            } else if (this.dia.numero < 3) {
+                this.aviso("Aún no hay palomas asignadas", 380, 60);
+                this.devolver(doc);
+            } else if (this.palomas <= 0) {
+                this.aviso("No quedan palomas", 400, 60);
+                this.devolver(doc);
+            } else if (!this.tutorial.revisar(doc, "paloma")) {
+                this.devolver(doc);
+            } else {
+                this.despachar(doc, "paloma");
+            }
+            return;
+        }
         if (doc.despachable && ZONA_TELETIPO.contains(s.x, s.y)) {
             if (this.lineaCortada) {
                 this.aviso("Línea cortada", 380, 112);
@@ -612,10 +737,14 @@ class Escritorio extends Phaser.Scene {
                 doc.marcaFirma.destroy();
             }
         });
+        if (doc.marcaUrgencia) {
+            doc.marcaUrgencia.destroy();
+        }
     }
 
     archivar(doc, bandeja) {
         doc.estado.archivado = bandeja.clave;
+        doc.estado.minutoFin = this.minutos;
         this.sonido.papel();
         this.quitarDeMesa(doc, bandeja.x + 21, bandeja.y + 18);
         this.time.delayedCall(220, () => {
@@ -631,10 +760,17 @@ class Escritorio extends Phaser.Scene {
 
     despachar(doc, via) {
         doc.estado.despacho = { via: via, hora: textoHora(this.minutos) };
+        doc.estado.minutoFin = this.minutos;
         if (via === "mensajero") {
             this.sonido.papel();
             this.quitarDeMesa(doc, 34, 24);
             this.aviso("Sale con el mensajero", 14, 44);
+        } else if (via === "paloma") {
+            this.palomas--;
+            this.escribirPalomas();
+            this.quitarDeMesa(doc, 445, 92);
+            this.soltarPaloma();
+            this.aviso("Sale la paloma", 400, 60);
         } else {
             this.sonido.teletipo(1);
             this.tweens.add({ targets: this.teletipo, x: 397, duration: 50, yoyo: true, repeat: 9 });
@@ -647,21 +783,64 @@ class Escritorio extends Phaser.Scene {
         this.tutorial.evento("despacho");
     }
 
+    soltarPaloma() {
+        const paloma = this.add.image(445, 88, "paloma_vuelo").setDepth(950);
+        this.sonido.aleteo();
+        this.tweens.add({ targets: paloma, scaleY: 0.4, duration: 90, yoyo: true, repeat: 12 });
+        this.tweens.add({
+            targets: paloma,
+            x: 480 + this.margen + 20,
+            y: -16,
+            duration: 1800,
+            ease: "Sine.In",
+            onComplete: () => paloma.destroy()
+        });
+    }
+
+    revisarFlash(doc, via) {
+        if (!doc.estado.flash) {
+            return false;
+        }
+        if (doc.precedencia !== "FLASH") {
+            this.mundo.abusoFlash = true;
+            if (via === "teletipo") {
+                this.saturadoHasta = this.minutos + 60;
+                this.aviso("Teletipo saturado de FLASH", 360, 112);
+            }
+        }
+        return true;
+    }
+
+    enviarRutina(doc, via) {
+        this.revisarFlash(doc, via);
+    }
+
     enviarOrden(doc, via) {
         const valida = doc.estado.sello === "APROBADO" && doc.estado.firmado;
         const clima = CLIMAS[this.dia.clima];
+        const flash = this.revisarFlash(doc, via);
         if (via === "mensajero") {
             const luz = this.encenderLampara(0, 0xf2d27a);
             if (Math.random() < 0.15 + clima.perdida) {
                 this.mundo.orden = "perdida";
                 return;
             }
-            const ida = Phaser.Math.Between(90, 150) * clima.lentitud;
+            const ida = Phaser.Math.Between(90, 150) * clima.lentitud * (flash ? 0.8 : 1);
             this.programar(this.minutos + ida, () => this.ejecutarOrden(valida, false, via, luz));
+        } else if (via === "paloma") {
+            const luz = this.encenderLampara(0, 0xf2f2f2);
+            if (Math.random() < 0.1 + clima.perdida) {
+                this.mundo.orden = "perdida";
+                this.mundo.palomaPerdida = true;
+                return;
+            }
+            const vuelo = Phaser.Math.Between(40, 70) * clima.lentitud;
+            this.programar(this.minutos + vuelo, () => this.ejecutarOrden(valida, false, via, luz));
         } else {
             const luz = this.encenderLampara(1, 0xf2d27a);
             const interceptada = Math.random() < 0.35;
-            this.programar(this.minutos + Phaser.Math.Between(15, 30), () => this.ejecutarOrden(valida, interceptada, via, luz));
+            const transmision = flash ? Phaser.Math.Between(5, 10) : Phaser.Math.Between(15, 30);
+            this.programar(this.minutos + transmision, () => this.ejecutarOrden(valida, interceptada, via, luz));
         }
     }
 
@@ -671,9 +850,17 @@ class Escritorio extends Phaser.Scene {
         const unidad = this.dia.orden.unidad;
         let texto;
         let cumplida = false;
+        const retirada = this.dia.orden.tipo === "retirada";
         if (!valida) {
             texto = "Recibimos una orden sin sello de aprobación o sin firma. No podemos cumplirla.";
             this.mundo.orden = "invalida";
+        } else if (retirada && this.minutos > this.dia.orden.limite) {
+            texto = "La orden llegó a las " + textoHora(this.minutos) + ", tarde. El enemigo nos sorprendió en el " + this.dia.orden.lugarAtaque + ".";
+            this.mundo.orden = "tarde";
+        } else if (retirada) {
+            texto = "Orden recibida a las " + textoHora(this.minutos) + ". La " + unidad + " Compañía se retiró al " + lugar + " antes del ataque.";
+            this.mundo.orden = "cumplida";
+            cumplida = true;
         } else if (this.mundo.combustible !== true) {
             texto = "No podemos movernos: nunca nos llegó el combustible.";
             this.mundo.orden = "sinCombustible";
@@ -996,6 +1183,18 @@ class Escritorio extends Phaser.Scene {
         if (doc.estado.sello) {
             this.dibujarSello(doc, izq, arr, objetos, false);
         }
+        if (doc.estado.flash) {
+            this.dibujarFlash(doc, izq, arr, objetos, false);
+        }
+        if (doc.precedencia) {
+            const color = doc.precedencia === "FLASH" ? 0xc23b22 : 0xd9a441;
+            const encima = doc.hoja === "tira_teletipo";
+            const cx = encima ? izq : izq + 8;
+            const cy = encima ? arr - 16 : arr + 4;
+            const texto = this.add.text(cx + 3, cy + 2, doc.precedencia + " · antes de las " + textoHora(doc.limite), LETRA_TITULO).setColor(doc.precedencia === "FLASH" ? "#F4EED8" : "#1A1614").setDepth(1402);
+            const fondo = this.add.rectangle(cx, cy, texto.width + 6, 12, color).setOrigin(0).setDepth(1401);
+            objetos.push(fondo, texto);
+        }
         this.vista = objetos;
 
         if (doc.sello) {
@@ -1224,6 +1423,20 @@ class Escritorio extends Phaser.Scene {
     }
 
     crearHerramientas() {
+        if (!this.textures.exists("paloma_vuelo")) {
+            const g = this.make.graphics({ x: 0, y: 0, add: false });
+            g.fillStyle(0x1a1614);
+            g.fillRect(0, 2, 11, 4);
+            g.fillRect(2, 0, 7, 2);
+            g.fillStyle(0xa8b0b8);
+            g.fillRect(1, 3, 9, 2);
+            g.fillStyle(0xf4eed8);
+            g.fillRect(3, 1, 5, 2);
+            g.fillStyle(0xd9a441);
+            g.fillRect(10, 3, 1, 1);
+            g.generateTexture("paloma_vuelo", 11, 6);
+            g.destroy();
+        }
         const sellos = { APROBADO: 0xc23b22, DENEGADO: 0x1a1614 };
         for (const nombre in sellos) {
             const clave = "sello_mano_" + nombre;
@@ -1259,16 +1472,23 @@ class Escritorio extends Phaser.Scene {
 
     crearSellos(doc, hoja, izq, arr, objetos) {
         const nombres = ["APROBADO", "DENEGADO"];
+        if (doc.despachable && this.dia.numero >= 3) {
+            nombres.push("FLASH");
+        }
+        const separacion = nombres.length === 3 ? 32 : 42;
         const herramientas = [];
         nombres.forEach((nombre, i) => {
             const casaX = 258;
-            const casaY = 88 + i * 42;
-            const sello = this.add.image(casaX, casaY, "sello_mano_" + nombre).setOrigin(0.5, 1).setDepth(1200);
-            const etiqueta = this.add.text(270, casaY - 16, nombre, LETRA).setColor(nombre === "APROBADO" ? "#C23B22" : "#1A1614").setDepth(1200);
+            const casaY = (nombres.length === 3 ? 80 : 88) + i * separacion;
+            const textura = nombre === "DENEGADO" ? "sello_mano_DENEGADO" : "sello_mano_APROBADO";
+            const sello = this.add.image(casaX, casaY, textura).setOrigin(0.5, 1).setDepth(1200);
+            const etiqueta = this.add.text(270, casaY - 16, nombre, LETRA).setColor(nombre === "DENEGADO" ? "#1A1614" : "#C23B22").setDepth(1200);
             objetos.push(sello, etiqueta);
-            herramientas.push({ sello: sello, etiqueta: etiqueta });
+            const herramienta = { sello: sello, etiqueta: etiqueta, flash: nombre === "FLASH" };
+            herramientas.push(herramienta);
 
-            if (doc.estado.sello) {
+            const usado = herramienta.flash ? doc.estado.flash : doc.estado.sello;
+            if (usado) {
                 sello.setAlpha(0.35);
                 etiqueta.setAlpha(0.35);
                 return;
@@ -1289,8 +1509,11 @@ class Escritorio extends Phaser.Scene {
             sello.on("dragend", () => {
                 const punto = { x: sello.x, y: sello.y };
                 const encima = hoja.getBounds().contains(punto.x, punto.y);
-                if (encima && !doc.estado.sello) {
-                    this.estampar(doc, nombre, punto, izq, arr, objetos, herramientas);
+                if (encima && herramienta.flash && !doc.estado.flash) {
+                    this.estamparFlash(doc, punto, izq, arr, objetos, herramienta);
+                    this.tweens.add({ targets: sello, scaleY: 0.8, duration: 60, yoyo: true });
+                } else if (encima && !herramienta.flash && !doc.estado.sello) {
+                    this.estampar(doc, nombre, punto, izq, arr, objetos, herramientas.filter((h) => !h.flash));
                     this.tweens.add({ targets: sello, scaleY: 0.8, duration: 60, yoyo: true });
                 }
                 this.tweens.add({
@@ -1317,6 +1540,32 @@ class Escritorio extends Phaser.Scene {
         }
         if (doc.alSellar) {
             doc.alSellar(doc);
+        }
+    }
+
+    estamparFlash(doc, punto, izq, arr, objetos, herramienta) {
+        doc.estado.flash = true;
+        doc.estado.flashPos = { x: punto.x - izq, y: punto.y - 4 - arr };
+        this.dibujarFlash(doc, izq, arr, objetos, true);
+        herramienta.sello.disableInteractive();
+        this.tweens.add({ targets: [herramienta.sello, herramienta.etiqueta], alpha: 0.35, delay: 300, duration: 200 });
+    }
+
+    dibujarFlash(doc, izq, arr, objetos, animar) {
+        const x = izq + doc.estado.flashPos.x;
+        const y = arr + doc.estado.flashPos.y;
+        const marco = this.add.image(x, y, "sello_rojo").setDepth(1500).setAngle(-6);
+        const texto = this.add.text(x, y, "FLASH", LETRA_TITULO).setOrigin(0.5).setColor("#C23B22").setDepth(1501).setAngle(-6);
+        objetos.push(marco, texto);
+        if (animar) {
+            marco.setAlpha(0);
+            texto.setAlpha(0);
+            this.time.delayedCall(60, () => {
+                marco.setAlpha(1);
+                texto.setAlpha(1);
+                this.sonido.sello();
+                this.cameras.main.shake(90, 0.006);
+            });
         }
     }
 
@@ -1515,6 +1764,9 @@ class Escritorio extends Phaser.Scene {
         let resultado = this.mundo.orden;
         if (!resultado) {
             resultado = orden && orden.estado.despacho ? "enCamino" : "sinDespachar";
+            if (resultado === "enCamino" && this.dia.orden.tipo === "retirada") {
+                resultado = "tarde";
+            }
         }
         p.efectivos = this.dia.parte.real;
         p.reserva = this.dia.reserva - (this.mundo.combustible === true ? this.dia.bidones : 0);
@@ -1529,6 +1781,9 @@ class Escritorio extends Phaser.Scene {
         p.mapa = this.guardarMapa();
         p.fugas += resumen.fugas;
         p.moral -= resumen.tachonesDeMas;
+        p.filtraciones = resumen.filtraciones;
+        p.tachonesAyer = resumen.tachonesDeMas;
+        p.palomas = this.palomas;
         p.historial.push({ dia: this.dia.numero, bien: resumen.bien, total: resumen.total });
         p.dia += 1;
         return p;
@@ -1541,7 +1796,9 @@ class Escritorio extends Phaser.Scene {
         let fugas = 0;
         let tachonesDeMas = 0;
         let arruinados = 0;
+        const filtraciones = [];
         const unidad = this.dia.orden.unidad;
+        const retirada = this.dia.orden.tipo === "retirada";
         const marcar = (ok, texto) => {
             total++;
             if (ok) {
@@ -1562,6 +1819,16 @@ class Escritorio extends Phaser.Scene {
                     if (doc.estado.sello !== "APROBADO" || !doc.estado.firmado) {
                         marcar(false, "La orden salió sin sello de aprobación o sin firma.");
                     }
+                    if (doc.tipo === "orden" && retirada) {
+                        if (this.mundo.orden === "cumplida") {
+                            marcar(true, "La orden de retirada llegó antes del ataque.");
+                        } else {
+                            marcar(false, "La orden de retirada no llegó a tiempo.");
+                        }
+                    }
+                    if (doc.estado.flash && doc.precedencia !== "FLASH") {
+                        marcar(false, nombre + ": le pusiste FLASH a algo de rutina.");
+                    }
                 } else {
                     marcar(false, nombre + ": quedó sin despachar.");
                 }
@@ -1576,6 +1843,14 @@ class Escritorio extends Phaser.Scene {
                     marcar(false, nombre + " en " + a + "; iba en " + doc.bandeja + ".");
                 } else {
                     marcar(false, nombre + " quedó sobre la mesa.");
+                }
+            }
+
+            if (doc.precedencia && doc.estado.minutoFin !== undefined) {
+                if (doc.estado.minutoFin > doc.limite) {
+                    marcar(false, nombre + ": " + doc.precedencia + " atendido tarde (" + textoHora(doc.estado.minutoFin) + "; límite " + textoHora(doc.limite) + ").");
+                } else {
+                    marcar(true, nombre + ": " + doc.precedencia + " atendido a tiempo.");
                 }
             }
 
@@ -1602,6 +1877,9 @@ class Escritorio extends Phaser.Scene {
                 const deMas = doc.frases.filter((f, i) => !f.prohibida && tachadas[i]).length;
                 fugas += pasaron.length;
                 tachonesDeMas += deMas;
+                for (const f of pasaron) {
+                    filtraciones.push({ motivo: f.motivo, lugar: f.lugar || null });
+                }
                 if (pasaron.length === 0 && deMas === 0) {
                     marcar(true, nombre + ": bien censurada.");
                 }
@@ -1647,12 +1925,30 @@ class Escritorio extends Phaser.Scene {
         } else if (o === "invalida") {
             consecuencias.push("La " + unidad + " Compañía rechazó una orden sin sello o sin firma.");
         } else if (o === "perdida") {
-            consecuencias.push("El mensajero con la orden nunca llegó. Nadie lo sabe aún.");
+            consecuencias.push(this.mundo.palomaPerdida ? "La paloma con la orden nunca llegó a su palomar." : "El mensajero con la orden nunca llegó. Nadie lo sabe aún.");
+        } else if (o === "tarde") {
+            consecuencias.push("La orden de retirada llegó tarde: la 2.ª fue sorprendida en el " + this.dia.orden.lugarAtaque + ".");
         } else if (!o) {
             const orden = this.documentos.find((d) => d.tipo === "orden");
-            if (orden && orden.estado.despacho) {
+            if (retirada && orden && orden.estado.despacho) {
+                consecuencias.push("La orden de retirada no llegó antes del ataque: la 2.ª fue sorprendida en el " + this.dia.orden.lugarAtaque + ".");
+            } else if (retirada) {
+                consecuencias.push("Nadie avisó a la 2.ª: el ataque la sorprendió en el " + this.dia.orden.lugarAtaque + ".");
+            } else if (orden && orden.estado.despacho) {
                 consecuencias.push("La orden sigue en camino. Se sabrá mañana.");
             }
+        }
+        if (this.dia.emboscada) {
+            consecuencias.push("Las cartas de ayer costaron caro: emboscada en el " + this.dia.emboscada.lugar + ".");
+        }
+        if (this.dia.quejas && this.dia.quejas.length > 0) {
+            consecuencias.push("Las familias se quejan de las cartas tachadas.");
+        }
+        if (this.mundo.abusoFlash) {
+            consecuencias.push("El comisario anotó tu abuso del FLASH.");
+        }
+        if (this.dia.numero >= 3) {
+            consecuencias.push("Quedan " + this.palomas + (this.palomas === 1 ? " paloma" : " palomas") + " en la jaula.");
         }
         if (this.mundo.interceptada) {
             consecuencias.push("El enemigo escuchó tu orden por teletipo y movió la columna.");
@@ -1700,7 +1996,8 @@ class Escritorio extends Phaser.Scene {
             clima: CLIMAS[this.dia.clima].nombre,
             tutorial: this.tutorial.activo,
             fugas: fugas,
-            tachonesDeMas: tachonesDeMas
+            tachonesDeMas: tachonesDeMas,
+            filtraciones: filtraciones
         };
     }
 }

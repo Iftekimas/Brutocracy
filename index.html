@@ -70,5 +70,10 @@
     <script src="src/escenas/Escritorio.js"></script>
     <script src="src/escenas/Diario.js"></script>
     <script src="src/main.js"></script>
+    <script>
+        if ("serviceWorker" in navigator && location.protocol === "https:") {
+            navigator.serviceWorker.register("sw.js");
+        }
+    </script>
 </body>
 </html>

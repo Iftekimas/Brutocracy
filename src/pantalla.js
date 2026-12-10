@@ -147,3 +147,46 @@ function avisoPantallaCompleta(escena) {
         }
     });
 }
+
+function botonSonido(escena) {
+    const icono = escena.add.graphics().setScrollFactor(0).setDepth(6000);
+    const dibujar = () => {
+        const activo = sonidoActivo();
+        icono.clear();
+        icono.fillStyle(0x1a1614, 0.6);
+        icono.fillRect(0, 0, 14, 14);
+        icono.fillStyle(0xf2d27a, 0.9);
+        icono.fillRect(3, 5, 2, 4);
+        icono.fillTriangle(5, 7, 8, 3, 8, 11);
+        icono.lineStyle(1, 0xf2d27a, 0.9);
+        if (activo) {
+            icono.lineBetween(10, 5, 10, 9);
+            icono.lineBetween(12, 4, 12, 10);
+        } else {
+            icono.lineBetween(9, 5, 12, 9);
+            icono.lineBetween(12, 5, 9, 9);
+        }
+        icono.setPosition(escena.scale.width - 34, 3);
+    };
+    dibujar();
+    icono.setInteractive(new Phaser.Geom.Rectangle(-3, -3, 20, 20), Phaser.Geom.Rectangle.Contains);
+    let presionado = false;
+    icono.on("pointerdown", () => {
+        presionado = true;
+    });
+    icono.on("pointerout", () => {
+        presionado = false;
+    });
+    icono.on("pointerup", () => {
+        if (!presionado) {
+            return;
+        }
+        presionado = false;
+        const sonido = escena.sonido || new Sonido(escena);
+        sonido.activar(!sonidoActivo());
+        sonido.clic();
+        dibujar();
+    });
+    escena.scale.on("resize", dibujar);
+    escena.events.once("shutdown", () => escena.scale.off("resize", dibujar));
+}
