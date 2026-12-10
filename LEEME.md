@@ -7,7 +7,7 @@ Jugar: https://iftekimas.github.io/Brutocracy/
 ## Cómo se juega el Día 1
 
 - Los papeles llegan por la ranura de la pared y por el teletipo a lo largo del día (06:00 a 20:00, unos 10 minutos reales).
-- Toca un papel para leerlo. Ahí puedes sellarlo (APROBAR o DENEGAR) y, si es una orden, firmarlo. Los sellos no se borran.
+- Toca un papel para leerlo. Ahí arrastra un sello (APROBADO o DENEGADO) y suéltalo sobre el papel; si es una orden, arrastra la pluma y firma a mano sobre la línea. Los sellos y la tinta no se borran.
 - Arrastra cada papel a su bandeja: G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística.
 - Las órdenes firmadas se despachan arrastrándolas a la ranura (mensajero: lento y se puede perder) o al teletipo (rápido, pero el enemigo puede escucharlo).
 - El mapa solo muestra lo que archivaste en G2 o G3. Cada ficha toma el color de la hora en que llegó su dato y se pone gris cuando el dato tiene más de 3 horas.

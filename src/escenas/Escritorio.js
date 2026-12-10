@@ -42,6 +42,7 @@ class Escritorio extends Phaser.Scene {
         this.crearBandejas();
         this.crearLuces();
         this.crearLuzLampara();
+        this.crearHerramientas();
 
         this.manecillas = this.add.graphics().setDepth(5);
         this.textoHora = this.add.text(320, 57, "06:00", LETRA).setColor("#C2B280").setDepth(5);
@@ -722,53 +723,233 @@ class Escritorio extends Phaser.Scene {
         const arr = Math.round(135 - (hoja.height * escala) / 2);
         this.escribirDocumento(doc, izq, arr, objetos);
 
+        const tinta = this.add.graphics();
+        objetos.push(tinta);
+        this.dibujarTrazos(tinta, doc, izq, arr);
+
+        const pistas = [];
+        if (doc.sello || doc.firma) {
+            objetos.push(this.add.rectangle(244, 50, 72, doc.firma ? 140 : 96, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        }
         if (doc.sello) {
-            objetos.push(...this.boton(272, 70, "sello_rojo", "APROBAR", "#C23B22", () => this.sellar(doc, "APROBADO", izq, arr, objetos), doc.estado.sello !== null));
-            objetos.push(...this.boton(272, 106, "sello_negro", "DENEGAR", "#1A1614", () => this.sellar(doc, "DENEGADO", izq, arr, objetos), doc.estado.sello !== null));
+            pistas.push("Arrastra un sello sobre el papel");
         }
         if (doc.firma) {
-            objetos.push(...this.boton(272, 142, "pluma", "FIRMAR", "#2E2620", () => this.firmar(doc, izq, arr, objetos), doc.estado.firmado));
+            pistas.push("Firma con la pluma sobre la línea");
         }
-        let pista = "Arrástralo a una bandeja para archivar";
         if (doc.despachable) {
-            pista = "Despáchalo: a la ranura o al teletipo";
+            pistas.push("Despáchalo: a la ranura o al teletipo");
+        } else {
+            pistas.push("Arrástralo a una bandeja para archivar");
         }
-        objetos.push(this.add.text(240, 236, pista, LETRA).setColor("#C2B280"));
-        objetos.push(this.add.text(240, 248, "Toca fuera del papel para volver", LETRA).setColor("#8C7A5B"));
+        pistas.push("Toca fuera del papel para volver");
+        const inicioPistas = 258 - pistas.length * 10;
+        pistas.forEach((p, i) => {
+            objetos.push(this.add.text(240, inicioPistas + i * 10, p, LETRA).setColor(i === pistas.length - 1 ? "#8C7A5B" : "#C2B280"));
+        });
 
         objetos.forEach((o, i) => o.setDepth(1000 + i));
         if (doc.estado.sello) {
             this.dibujarSello(doc, izq, arr, objetos, false);
         }
-        if (doc.estado.firmado) {
-            this.dibujarFirma(doc, izq, arr, objetos);
-        }
         this.vista = objetos;
+
+        if (doc.sello) {
+            this.crearSellos(doc, hoja, izq, arr, objetos);
+        }
+        if (doc.firma) {
+            this.crearPluma(doc, hoja, tinta, izq, arr, objetos);
+        }
     }
 
-    boton(x, y, clave, texto, color, accion, usado) {
-        const tarjeta = this.add.rectangle(x, y, 64, 28, 0xe8dcb5).setStrokeStyle(1, 0x6b5440);
-        const img = this.add.image(x, y, clave);
-        const t = this.add.text(x, y, texto, LETRA).setOrigin(0.5).setColor(color);
-        if (clave === "pluma") {
-            img.setAngle(0);
-            t.setPosition(x + 22, y);
-            img.setPosition(x - 12, y);
+    crearHerramientas() {
+        const sellos = { APROBADO: 0xc23b22, DENEGADO: 0x1a1614 };
+        for (const nombre in sellos) {
+            const clave = "sello_mano_" + nombre;
+            if (this.textures.exists(clave)) {
+                continue;
+            }
+            const g = this.make.graphics({ x: 0, y: 0, add: false });
+            g.fillStyle(0x1a1614);
+            g.fillRect(4, 0, 10, 7);
+            g.fillStyle(0x6b5440);
+            g.fillRect(5, 1, 8, 5);
+            g.fillStyle(0x8c7a5b);
+            g.fillRect(6, 1, 3, 2);
+            g.fillStyle(0x1a1614);
+            g.fillRect(7, 7, 4, 8);
+            g.fillStyle(0x4a3a2c);
+            g.fillRect(8, 7, 2, 8);
+            g.fillStyle(0x1a1614);
+            g.fillRect(0, 14, 18, 8);
+            g.fillStyle(0x6b5440);
+            g.fillRect(1, 15, 16, 6);
+            g.fillStyle(0x8c7a5b);
+            g.fillRect(1, 15, 16, 1);
+            g.fillStyle(sellos[nombre]);
+            g.fillRect(1, 22, 16, 4);
+            g.fillStyle(0x1a1614);
+            g.fillRect(0, 22, 1, 4);
+            g.fillRect(17, 22, 1, 4);
+            g.generateTexture(clave, 18, 26);
+            g.destroy();
         }
-        const zona = this.add.rectangle(x, y, 60, 26, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-        zona.on("pointerup", () => {
-            if (!zona.usado) {
-                accion();
+    }
+
+    crearSellos(doc, hoja, izq, arr, objetos) {
+        const nombres = ["APROBADO", "DENEGADO"];
+        const herramientas = [];
+        nombres.forEach((nombre, i) => {
+            const casaX = 258;
+            const casaY = 88 + i * 42;
+            const sello = this.add.image(casaX, casaY, "sello_mano_" + nombre).setOrigin(0.5, 1).setDepth(1200);
+            const etiqueta = this.add.text(270, casaY - 16, nombre, LETRA).setColor(nombre === "APROBADO" ? "#C23B22" : "#1A1614").setDepth(1200);
+            objetos.push(sello, etiqueta);
+            herramientas.push({ sello: sello, etiqueta: etiqueta });
+
+            if (doc.estado.sello) {
+                sello.setAlpha(0.35);
+                etiqueta.setAlpha(0.35);
+                return;
+            }
+            sello.setInteractive({
+                draggable: true,
+                useHandCursor: true,
+                hitArea: new Phaser.Geom.Rectangle(-8, -6, 34, 38),
+                hitAreaCallback: Phaser.Geom.Rectangle.Contains
+            });
+            sello.on("dragstart", () => {
+                sello.setDepth(1700);
+                this.sonido.clic();
+            });
+            sello.on("drag", (puntero) => {
+                sello.setPosition(Math.round(puntero.x), Math.round(puntero.y));
+            });
+            sello.on("dragend", () => {
+                const punto = { x: sello.x, y: sello.y };
+                const encima = hoja.getBounds().contains(punto.x, punto.y);
+                if (encima && !doc.estado.sello) {
+                    this.estampar(doc, nombre, punto, izq, arr, objetos, herramientas);
+                    this.tweens.add({ targets: sello, scaleY: 0.8, duration: 60, yoyo: true });
+                }
+                this.tweens.add({
+                    targets: sello,
+                    x: casaX,
+                    y: casaY,
+                    delay: encima ? 160 : 0,
+                    duration: 250,
+                    ease: "Cubic.Out",
+                    onComplete: () => sello.setDepth(1200)
+                });
+            });
+        });
+    }
+
+    estampar(doc, nombre, punto, izq, arr, objetos, herramientas) {
+        doc.estado.sello = nombre;
+        doc.estado.selloPos = { x: punto.x - izq, y: punto.y - 4 - arr };
+        doc.marcaSello.setFillStyle(nombre === "APROBADO" ? 0xc23b22 : 0x1a1614).setVisible(true);
+        this.dibujarSello(doc, izq, arr, objetos, true);
+        for (const h of herramientas) {
+            h.sello.disableInteractive();
+            this.tweens.add({ targets: [h.sello, h.etiqueta], alpha: 0.35, delay: 300, duration: 200 });
+        }
+        if (doc.alSellar) {
+            doc.alSellar(doc);
+        }
+    }
+
+    crearPluma(doc, hoja, tinta, izq, arr, objetos) {
+        const casaX = 258;
+        const casaY = 182;
+        const pluma = this.add.image(casaX, casaY, "pluma").setOrigin(0.5, 1).setDepth(1200);
+        const etiqueta = this.add.text(270, casaY - 20, "FIRMA", LETRA).setColor("#2E2620").setDepth(1200);
+        const zona = new Phaser.Geom.Rectangle(izq + 10, arr + 178, 62, 24);
+        const guia = this.add.rectangle(zona.x, zona.y, zona.width, zona.height).setOrigin(0).setStrokeStyle(1, 0xc23b22, 0.7).setDepth(1150).setVisible(false);
+        objetos.push(pluma, etiqueta, guia);
+
+        if (doc.estado.firmado) {
+            pluma.setAlpha(0.35);
+            etiqueta.setAlpha(0.35);
+            return;
+        }
+        if (!doc.estado.trazos) {
+            doc.estado.trazos = [];
+        }
+        if (!doc.estado.largoFirma) {
+            doc.estado.largoFirma = 0;
+        }
+        let trazo = null;
+
+        pluma.setInteractive({
+            draggable: true,
+            useHandCursor: true,
+            hitArea: new Phaser.Geom.Rectangle(-10, -4, 25, 40),
+            hitAreaCallback: Phaser.Geom.Rectangle.Contains
+        });
+        pluma.on("dragstart", () => {
+            pluma.setDepth(1700);
+            guia.setVisible(true);
+            trazo = null;
+        });
+        pluma.on("drag", (puntero) => {
+            const x = Math.round(puntero.x);
+            const y = Math.round(puntero.y);
+            pluma.setPosition(x, y);
+            if (!zona.contains(x, y)) {
+                trazo = null;
+                return;
+            }
+            if (!trazo) {
+                trazo = [];
+                doc.estado.trazos.push(trazo);
+            }
+            const anterior = trazo[trazo.length - 1];
+            trazo.push([x - izq, y - arr]);
+            if (anterior) {
+                const ax = anterior[0] + izq;
+                const ay = anterior[1] + arr;
+                tinta.lineStyle(1, 0x2e2620, 1);
+                tinta.lineBetween(ax, ay, x, y);
+                doc.estado.largoFirma += Phaser.Math.Distance.Between(ax, ay, x, y);
             }
         });
-        zona.usado = usado;
-        if (usado) {
-            img.setAlpha(0.35);
-            t.setAlpha(0.35);
+        pluma.on("dragend", () => {
+            guia.setVisible(false);
+            this.tweens.add({
+                targets: pluma,
+                x: casaX,
+                y: casaY,
+                duration: 250,
+                ease: "Cubic.Out",
+                onComplete: () => pluma.setDepth(1200)
+            });
+            if (doc.estado.firmado) {
+                return;
+            }
+            if (doc.estado.largoFirma >= 30) {
+                doc.estado.firmado = true;
+                doc.marcaFirma.setVisible(true);
+                this.sonido.papel();
+                pluma.disableInteractive();
+                this.tweens.add({ targets: [pluma, etiqueta], alpha: 0.35, delay: 250, duration: 200 });
+                this.aviso("Firmado", zona.x + 4, zona.y - 12);
+            } else if (doc.estado.trazos.length > 0) {
+                this.aviso("Firma sobre la línea", zona.x, zona.y - 12);
+            }
+        });
+    }
+
+    dibujarTrazos(tinta, doc, izq, arr) {
+        if (!doc.estado.trazos) {
+            return;
         }
-        zona.img = img;
-        zona.t = t;
-        return [tarjeta, img, t, zona];
+        tinta.lineStyle(1, 0x2e2620, 1);
+        for (const trazo of doc.estado.trazos) {
+            for (let i = 1; i < trazo.length; i++) {
+                tinta.lineBetween(trazo[i - 1][0] + izq, trazo[i - 1][1] + arr, trazo[i][0] + izq, trazo[i][1] + arr);
+            }
+        }
     }
 
     escribirDocumento(doc, izq, arr, objetos) {
@@ -811,79 +992,27 @@ class Escritorio extends Phaser.Scene {
         }
     }
 
-    sellar(doc, sello, izq, arr, objetos) {
-        doc.estado.sello = sello;
-        doc.marcaSello.setFillStyle(sello === "APROBADO" ? 0xc23b22 : 0x1a1614).setVisible(true);
-        this.dibujarSello(doc, izq, arr, objetos, true);
-        for (const o of objetos) {
-            if (o.img && (o.t.text === "APROBAR" || o.t.text === "DENEGAR")) {
-                o.usado = true;
-                o.img.setAlpha(0.35);
-                o.t.setAlpha(0.35);
-            }
-        }
-        if (doc.alSellar) {
-            doc.alSellar(doc);
-        }
-    }
-
     dibujarSello(doc, izq, arr, objetos, animar) {
         const aprobado = doc.estado.sello === "APROBADO";
         let x = izq + 112;
         let y = arr + 165;
-        if (doc.hoja === "parte_matutino") {
-            x = izq + 78;
-            y = arr + 125;
-        } else if (doc.hoja === "carta") {
-            x = izq + 90;
-            y = arr + 175;
-        } else if (doc.hoja === "tira_teletipo") {
-            x = izq + 200;
-            y = arr + 30;
-        } else if (!doc.firma) {
-            x = izq + 100;
-            y = arr + 150;
+        if (doc.estado.selloPos) {
+            x = izq + doc.estado.selloPos.x;
+            y = arr + doc.estado.selloPos.y;
         }
         const marco = this.add.image(x, y, aprobado ? "sello_rojo" : "sello_negro").setDepth(1500);
         const texto = this.add.text(x, y, doc.estado.sello, LETRA).setOrigin(0.5).setColor(aprobado ? "#C23B22" : "#1A1614").setDepth(1501);
         objetos.push(marco, texto);
         if (animar) {
-            marco.setScale(1.6);
-            texto.setScale(1.6);
-            this.tweens.add({ targets: [marco, texto], scale: 1, duration: 120, ease: "Quad.In" });
-            this.time.delayedCall(110, () => {
+            marco.setAlpha(0);
+            texto.setAlpha(0);
+            this.time.delayedCall(60, () => {
+                marco.setAlpha(1);
+                texto.setAlpha(1);
                 this.sonido.sello();
                 this.cameras.main.shake(90, 0.006);
             });
         }
-    }
-
-    firmar(doc, izq, arr, objetos) {
-        doc.estado.firmado = true;
-        doc.marcaFirma.setVisible(true);
-        this.sonido.papel();
-        this.dibujarFirma(doc, izq, arr, objetos);
-        for (const o of objetos) {
-            if (o.img && o.t.text === "FIRMAR") {
-                o.usado = true;
-                o.img.setAlpha(0.35);
-                o.t.setAlpha(0.35);
-            }
-        }
-    }
-
-    dibujarFirma(doc, izq, arr, objetos) {
-        const g = this.add.graphics().setDepth(1502);
-        g.lineStyle(1, 0x2e2620);
-        const base = arr + 193;
-        g.beginPath();
-        g.moveTo(izq + 18, base);
-        const puntos = [[24, -6], [28, 2], [33, -5], [37, 1], [42, -3], [50, 0], [58, -2]];
-        for (const p of puntos) {
-            g.lineTo(izq + p[0], base + p[1]);
-        }
-        g.strokePath();
-        objetos.push(g);
     }
 
     cerrarDocumento() {
