@@ -15,7 +15,9 @@ class Carga extends Phaser.Scene {
             "ficha_infanteria", "ficha_blindados", "ficha_artilleria", "ficha_suministros",
             "chincheta_roja", "chincheta_amarilla", "chincheta_azul", "chincheta_verde", "chincheta_blanca",
             "clima_sol", "clima_lluvia", "clima_niebla", "clima_nieve",
-            "retrato_comisario", "retrato_mensajero", "retrato_superior"
+            "retrato_comisario", "retrato_mensajero", "retrato_superior",
+            "tira_flash", "tira_flash_mesa", "sello_flash", "paloma_1", "paloma_2", "paloma_3",
+            "tubo_mensaje", "jaula_vacia"
         ];
 
         this.cameras.main.setScroll(-(this.scale.width - ANCHO_BASE) / 2, 0);

@@ -196,6 +196,13 @@ def main(carpeta, destino, colores):
     hoja(b("6zb6zb"), [s("pluma"), s("rotulador"), s("tapa_rotulador"), s("lapiz")], 64, 32, colores, misma_escala=True)
     hoja(b("i6qaol"), [s("libro_claves"), s("disco_cifrado")], 48, 40, colores, misma_escala=True, union=0)
 
+    objeto_suelto(b("b02ekq"), s("tira_flash"), 120, 60, colores)
+    objeto_suelto(b("b02ekq"), s("tira_flash_mesa"), 40, 20, colores)
+    objeto_suelto(b("9g9x4e"), s("sello_flash"), 52, 32, colores)
+    hoja(b("d53osd"), [s("paloma_1"), s("paloma_2"), s("paloma_3")], 18, 16, colores, misma_escala=True)
+    objeto_suelto(b("oz46o0"), s("tubo_mensaje"), 24, 10, colores)
+    objeto_suelto(b("1z083w"), s("jaula_vacia"), 56, 48, colores)
+
 
 if __name__ == "__main__":
     colores = sys.argv[3] if len(sys.argv) > 3 else "16"

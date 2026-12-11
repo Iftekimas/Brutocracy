@@ -8,6 +8,7 @@ function crearDocumento(datos) {
         texto: datos.texto || "",
         campos: datos.campos || null,
         censura: datos.censura || false,
+        hojaMesa: datos.hojaMesa || null,
         precedencia: datos.precedencia || null,
         limite: datos.limite || null,
         frases: datos.frases || null,
@@ -107,7 +108,7 @@ class FabricaDocumentos {
         }
         const doc = crearDocumento({
             tipo: "reporte",
-            hoja: "tira_teletipo",
+            hoja: d.numero >= 3 && numero === 2 ? "tira_flash" : "tira_teletipo",
             nombre: "Teletipo",
             titulo: "TELETIPO",
             texto: texto,
@@ -236,7 +237,7 @@ class FabricaDocumentos {
         const e = this.dia.emboscada;
         return crearDocumento({
             tipo: "emboscada",
-            hoja: "tira_teletipo",
+            hoja: "tira_flash",
             nombre: "Aviso de emboscada",
             titulo: "FLASH",
             texto: "EMBOSCADA ANOCHE EN EL " + e.lugar.toUpperCase() + " CONTRA UNA PATRULLA DE LA 3.ª. " + e.bajas + " BAJAS. EL ENEMIGO SABÍA QUE ESTÁBAMOS AHÍ.",
@@ -306,15 +307,17 @@ class FabricaDocumentos {
         });
     }
 
-    respuesta(texto, porTeletipo, alArchivar) {
+    respuesta(texto, porTeletipo, alArchivar, porPaloma) {
         const unidad = this.dia.orden.unidad;
+        const corto = porTeletipo || porPaloma;
         return crearDocumento({
             tipo: "informe",
-            hoja: porTeletipo ? "tira_teletipo" : "orden",
+            hoja: corto ? "tira_teletipo" : "orden",
+            hojaMesa: porPaloma ? "tubo_mensaje" : null,
             nombre: "Informe de la " + unidad + " Compañía",
-            titulo: porTeletipo ? "TELETIPO" : "INFORME DE LA " + unidad + " COMPAÑÍA",
+            titulo: porPaloma ? "PALOMA" : porTeletipo ? "TELETIPO" : "INFORME DE LA " + unidad + " COMPAÑÍA",
             de: "Teniente de la " + unidad + " Compañía",
-            texto: porTeletipo ? texto.toUpperCase() : texto,
+            texto: corto ? texto.toUpperCase() : texto,
             bandeja: "G3",
             alArchivar: alArchivar
         });

@@ -157,7 +157,7 @@ class Escritorio extends Phaser.Scene {
         this.add.image(312, 16, "reloj").setOrigin(0);
         this.tablero = this.add.image(360, 16, "tablero_luces").setOrigin(0);
         this.add.rectangle(412, 116, 68, 4, 0x4a3a2c).setOrigin(0);
-        this.add.image(418, 68, "jaula_palomas").setOrigin(0);
+        this.jaula = this.add.image(418, 68, "jaula_palomas").setOrigin(0);
         this.etiquetaPalomas = null;
         if (this.dia.numero >= 3) {
             this.add.rectangle(452, 70, 20, 10, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440).setDepth(4);
@@ -169,6 +169,7 @@ class Escritorio extends Phaser.Scene {
     escribirPalomas() {
         if (this.etiquetaPalomas) {
             this.etiquetaPalomas.setText("x" + this.palomas).setColor(this.palomas > 0 ? "#1A1614" : "#C23B22");
+            this.jaula.setTexture(this.palomas > 0 ? "jaula_palomas" : "jaula_vacia");
         }
     }
 
@@ -466,7 +467,7 @@ class Escritorio extends Phaser.Scene {
         if (doc.tanques) {
             this.ultimosTanques = doc.tanques;
         }
-        const sprite = this.add.image(x, y, doc.hoja + "_mesa").setDepth(this.profundidad++);
+        const sprite = this.add.image(x, y, doc.hojaMesa || doc.hoja + "_mesa").setDepth(this.profundidad++);
         sprite.setInteractive({ draggable: true, useHandCursor: true });
         doc.sprite = sprite;
         doc.marcaSello = this.add.rectangle(0, 0, 6, 3, 0xc23b22).setVisible(false);
@@ -784,9 +785,8 @@ class Escritorio extends Phaser.Scene {
     }
 
     soltarPaloma() {
-        const paloma = this.add.image(445, 88, "paloma_vuelo").setDepth(950);
+        const paloma = this.add.sprite(445, 88, "paloma_1").setDepth(950).play("aletear");
         this.sonido.aleteo();
-        this.tweens.add({ targets: paloma, scaleY: 0.4, duration: 90, yoyo: true, repeat: 12 });
         this.tweens.add({
             targets: paloma,
             x: 480 + this.margen + 20,
@@ -794,6 +794,31 @@ class Escritorio extends Phaser.Scene {
             duration: 1800,
             ease: "Sine.In",
             onComplete: () => paloma.destroy()
+        });
+    }
+
+    llegaPorPaloma(doc) {
+        const paloma = this.add.sprite(480 + this.margen + 20, -16, "paloma_1").setDepth(950).setFlipX(true).play("aletear");
+        this.tweens.add({
+            targets: paloma,
+            x: 445,
+            y: 86,
+            duration: 1800,
+            ease: "Sine.Out",
+            onComplete: () => {
+                paloma.destroy();
+                this.sonido.aleteo();
+                this.aviso("Llegó una paloma", 400, 60);
+                const sprite = this.ponerEnMesa(doc, 445, 100);
+                this.tweens.add({
+                    targets: sprite,
+                    x: Phaser.Math.Between(300, 340),
+                    y: Phaser.Math.Between(150, 200),
+                    duration: 500,
+                    ease: "Back.Out",
+                    onUpdate: () => this.moverMarcas(doc)
+                });
+            }
         });
     }
 
@@ -888,6 +913,14 @@ class Escritorio extends Phaser.Scene {
         if (via === "teletipo" && !this.lineaCortada) {
             this.programar(this.minutos + Phaser.Math.Between(20, 40), () => {
                 this.llegaPorTeletipo(this.fabrica.respuesta(texto, true, alArchivar));
+            });
+        } else if (via === "paloma") {
+            if (Math.random() < 0.1 + clima.perdida) {
+                this.mundo.respuestaPerdida = true;
+                return;
+            }
+            this.programar(this.minutos + Phaser.Math.Between(40, 70) * clima.lentitud, () => {
+                this.llegaPorPaloma(this.fabrica.respuesta(texto, false, alArchivar, true));
             });
         } else {
             const luzVuelta = this.encenderLampara(0, 0xf2d27a);
@@ -1138,7 +1171,7 @@ class Escritorio extends Phaser.Scene {
         fondo.on("pointerup", () => this.cerrarDocumento());
         objetos.push(fondo);
 
-        const escala = doc.hoja === "tira_teletipo" ? 2 : 1;
+        const escala = doc.hoja.startsWith("tira") ? 2 : 1;
         const centroY = doc.tipo === "cifrado" ? 62 : 135;
         const hoja = this.add.image(150, centroY, doc.hoja).setScale(escala).setInteractive();
         objetos.push(hoja);
@@ -1188,7 +1221,7 @@ class Escritorio extends Phaser.Scene {
         }
         if (doc.precedencia) {
             const color = doc.precedencia === "FLASH" ? 0xc23b22 : 0xd9a441;
-            const encima = doc.hoja === "tira_teletipo";
+            const encima = doc.hoja.startsWith("tira");
             const cx = encima ? izq : izq + 8;
             const cy = encima ? arr - 16 : arr + 4;
             const texto = this.add.text(cx + 3, cy + 2, doc.precedencia + " · antes de las " + textoHora(doc.limite), LETRA_TITULO).setColor(doc.precedencia === "FLASH" ? "#F4EED8" : "#1A1614").setDepth(1402);
@@ -1423,19 +1456,13 @@ class Escritorio extends Phaser.Scene {
     }
 
     crearHerramientas() {
-        if (!this.textures.exists("paloma_vuelo")) {
-            const g = this.make.graphics({ x: 0, y: 0, add: false });
-            g.fillStyle(0x1a1614);
-            g.fillRect(0, 2, 11, 4);
-            g.fillRect(2, 0, 7, 2);
-            g.fillStyle(0xa8b0b8);
-            g.fillRect(1, 3, 9, 2);
-            g.fillStyle(0xf4eed8);
-            g.fillRect(3, 1, 5, 2);
-            g.fillStyle(0xd9a441);
-            g.fillRect(10, 3, 1, 1);
-            g.generateTexture("paloma_vuelo", 11, 6);
-            g.destroy();
+        if (!this.anims.exists("aletear")) {
+            this.anims.create({
+                key: "aletear",
+                frames: [{ key: "paloma_1" }, { key: "paloma_2" }, { key: "paloma_3" }, { key: "paloma_2" }],
+                frameRate: 14,
+                repeat: -1
+            });
         }
         const sellos = { APROBADO: 0xc23b22, DENEGADO: 0x1a1614 };
         for (const nombre in sellos) {
@@ -1554,8 +1581,8 @@ class Escritorio extends Phaser.Scene {
     dibujarFlash(doc, izq, arr, objetos, animar) {
         const x = izq + doc.estado.flashPos.x;
         const y = arr + doc.estado.flashPos.y;
-        const marco = this.add.image(x, y, "sello_rojo").setDepth(1500).setAngle(-6);
-        const texto = this.add.text(x, y, "FLASH", LETRA_TITULO).setOrigin(0.5).setColor("#C23B22").setDepth(1501).setAngle(-6);
+        const marco = this.add.image(x, y, "sello_flash").setDepth(1500);
+        const texto = this.add.text(x, y, "FLASH", LETRA_TITULO).setOrigin(0.5).setColor("#C23B22").setDepth(1501).setAngle(-9);
         objetos.push(marco, texto);
         if (animar) {
             marco.setAlpha(0);

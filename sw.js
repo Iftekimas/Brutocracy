@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261210-1754";
+const CACHE = "brutocracy-20261211-1656";
 
 const ARCHIVOS = [
     "./",
@@ -46,12 +46,16 @@ const ARCHIVOS = [
     "assets/img/ficha_infanteria.png",
     "assets/img/ficha_suministros.png",
     "assets/img/jaula_palomas.png",
+    "assets/img/jaula_vacia.png",
     "assets/img/lampara.png",
     "assets/img/lapiz.png",
     "assets/img/libro_claves.png",
     "assets/img/maquina_escribir.png",
     "assets/img/orden.png",
     "assets/img/orden_mesa.png",
+    "assets/img/paloma_1.png",
+    "assets/img/paloma_2.png",
+    "assets/img/paloma_3.png",
     "assets/img/pared.png",
     "assets/img/parte_matutino.png",
     "assets/img/parte_matutino_mesa.png",
@@ -63,6 +67,7 @@ const ARCHIVOS = [
     "assets/img/retrato_mensajero.png",
     "assets/img/retrato_superior.png",
     "assets/img/rotulador.png",
+    "assets/img/sello_flash.png",
     "assets/img/sello_negro.png",
     "assets/img/sello_redondo.png",
     "assets/img/sello_rojo.png",
@@ -70,8 +75,11 @@ const ARCHIVOS = [
     "assets/img/tapa_rotulador.png",
     "assets/img/telefono.png",
     "assets/img/teletipo.png",
+    "assets/img/tira_flash.png",
+    "assets/img/tira_flash_mesa.png",
     "assets/img/tira_teletipo.png",
-    "assets/img/tira_teletipo_mesa.png"
+    "assets/img/tira_teletipo_mesa.png",
+    "assets/img/tubo_mensaje.png"
 ];
 
 self.addEventListener("install", (evento) => {
