@@ -17,7 +17,10 @@ class Menu extends Phaser.Scene {
 
         const guardada = cargarPartida();
         let y = 140;
-        if (guardada) {
+        if (guardada && guardada.terminada) {
+            this.boton(y, "VER RESOLUCIÓN", () => this.scene.start("Final", { partida: guardada }));
+            y += 26;
+        } else if (guardada) {
             this.boton(y, "CONTINUAR · DÍA " + Math.min(guardada.dia, DIAS_ESCRITOS), () => {
                 this.scene.start("Escritorio", { partida: guardada });
             });

@@ -1,7 +1,9 @@
 const MANANA = {
     1: "Mañana: llega la censura de cartas.",
     2: "Mañana: mensajes FLASH y palomas mensajeras.",
-    3: "El Día 4 todavía no está escrito."
+    3: "Mañana: documentos secretos BIGOT.",
+    4: "Mañana: el comisario firma tus órdenes. Último día de la prueba.",
+    5: "Tu prueba terminó. El alto mando decide."
 };
 
 class Diario extends Phaser.Scene {
@@ -13,8 +15,11 @@ class Diario extends Phaser.Scene {
         const resumen = datos.resumen;
         const numero = resumen.numero;
         const hayManana = numero < DIAS_ESCRITOS;
+        const esFinal = numero >= DIAS_ESCRITOS;
         if (hayManana) {
             guardarPartida(datos.siguiente);
+        } else if (esFinal) {
+            guardarPartida(Object.assign({}, datos.siguiente, { terminada: true }));
         }
 
         this.add.image(0, 0, "pared").setOrigin(0).setTint(0x555555);
@@ -88,6 +93,8 @@ class Diario extends Phaser.Scene {
 
         if (hayManana) {
             this.boton(330, 208, "DÍA " + (numero + 1) + " >", () => this.scene.start("Escritorio", { partida: datos.siguiente }));
+        } else if (esFinal) {
+            this.boton(330, 208, "RESOLUCIÓN >", () => this.scene.start("Final", { partida: datos.siguiente }));
         } else {
             this.boton(330, 208, "MENÚ", () => this.scene.start("Menu"));
         }

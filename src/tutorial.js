@@ -60,6 +60,14 @@ const NOTAS = {
         va: "No se archiva: se despacha",
         porque: "Es rutina: no tiene prisa, cualquier canal sirve. No le pongas FLASH: satura el teletipo y el comisario lo anota."
     },
+    carpeta: {
+        va: "Caja fuerte o G2",
+        porque: "Compárala con la lista BIGOT de hoy: el nombre exacto, el número de copia y el color del sello. Si todo coincide: APROBADO y a la caja fuerte. Si algo falla: DENEGADO y a G2. Nunca la dejes sobre la mesa."
+    },
+    ordenVogt: {
+        va: "No se archiva: se despacha",
+        porque: "Desde hoy necesita dos firmas: la tuya y la mía. Séllala, fírmala y pulsa PEDIR FIRMA VOGT. Me la llevo y la devuelvo en 20 a 40 minutos. Calcula el tiempo: es FLASH."
+    },
     censura: {
         va: NOMBRE_BANDEJA.G1,
         porque: "Tacha con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Deja el resto: si tachas de más, la tropa pierde la moral. La tinta no se borra."
@@ -123,6 +131,26 @@ const EVENTOS = {
         texto: "La jaula de palomas: arrastra hasta ella una orden sellada y firmada. La paloma la lleva al frente aunque no haya línea. Tienes pocas, y no todas llegan.",
         zona: [416, 66, 59, 52]
     },
+    inicio4: {
+        texto: "Día 4. Hoy llegan secretos: carpetas BIGOT. Solo pueden recibirlas quienes están en la lista de hoy. Un secreto mal guardado es asunto mío, y lo investigo.",
+        zona: null
+    },
+    bigot: {
+        texto: "Una carpeta BIGOT. Ábrela y compárala con la lista: nombre, copia y sello. Las buenas, selladas, van a la caja fuerte de la esquina. Las falsas, denegadas, a G2.",
+        zona: [434, 212, 47, 52]
+    },
+    inicio5: {
+        texto: "Día 5, el último de tu prueba. Desde hoy ninguna orden sale sin mi firma. Y dicen que hoy bombardean el cuartel. Al final del día, el alto mando decide qué hacer contigo.",
+        zona: null
+    },
+    firmaVogt: {
+        texto: "Esta orden necesita mi firma además de la tuya. Séllala, fírmala y pulsa PEDIR FIRMA VOGT. Tardo lo que tardo: no la dejes para el final.",
+        zona: [150, 126, 186, 134]
+    },
+    bombardeo: {
+        texto: "Ya pasó. Tu mesa quedó revuelta y la luz tardará en volver. Recoge los papeles: siguen siendo tu responsabilidad, con bombas o sin ellas.",
+        zona: null
+    },
     rapido: {
         texto: "Cuando no tienes nada pendiente, el reloj corre más rápido: fíjate en el » junto a la hora. Cuando llegue algo, vuelve a la normalidad.",
         zona: [310, 14, 44, 54]
@@ -151,7 +179,7 @@ class Tutorial {
         if (!this.activo || this.vistos[clave]) {
             return;
         }
-        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"] };
+        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"], 4: ["inicio4", "bigot"], 5: ["inicio5", "firmaVogt", "bombardeo"] };
         if (!this.completo && !(permitidos[this.escena.dia.numero] || []).includes(clave)) {
             return;
         }
@@ -225,13 +253,18 @@ class Tutorial {
         if (!this.activo) {
             return;
         }
-        const ordenDia3 = this.escena.dia.numero >= 3 && (doc.tipo === "orden" || doc.tipo === "ordenRutina");
-        if (!this.completo && !doc.censura && !ordenDia3) {
+        const numero = this.escena.dia.numero;
+        const ordenDia3 = numero === 3 && (doc.tipo === "orden" || doc.tipo === "ordenRutina");
+        const ordenDia5 = numero >= 5 && doc.tipo === "orden";
+        const carpetaNueva = numero === 4 && doc.tipo === "carpeta";
+        if (!this.completo && !(doc.censura && numero === 2) && !ordenDia3 && !ordenDia5 && !carpetaNueva) {
             return;
         }
         let nota = NOTAS[doc.tipo];
         if (doc.censura) {
             nota = NOTAS.censura;
+        } else if (ordenDia5) {
+            nota = NOTAS.ordenVogt;
         } else if (ordenDia3) {
             nota = doc.tipo === "orden" ? NOTAS.ordenFlash : NOTAS.ordenRutina;
         } else if (doc.tipo === "relleno") {

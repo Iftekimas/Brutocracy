@@ -40,6 +40,10 @@ class FabricaDocumentos {
         let texto = "Escribiente: archiva cada papel en su bandeja. G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística. Toca un papel para leerlo, sellarlo o firmarlo. Las órdenes firmadas se despachan: a la ranura (mensajero, lento) o al teletipo (rápido, pero el enemigo escucha).";
         if (this.dia.numero === 2) {
             texto = "Desde hoy se censura el correo de la tropa. Tache con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Lo demás se deja. Cartas censuradas a G1. Recuerde: la clave de cifrado cambia cada día.";
+        } else if (this.dia.numero === 4) {
+            texto = "Llegan documentos BIGOT. Solo para quien figura en la lista BIGOT de hoy, con su número de copia y el sello vigente. Correctos: APROBADO y a la caja fuerte. Dudosos: DENEGADO y a G2. Jamás deje un secreto sobre la mesa.";
+        } else if (this.dia.numero >= 5) {
+            texto = "Por orden del comisario, toda orden lleva su segunda firma antes de salir: pídasela desde el papel. Se esperan ataques aéreos sobre el cuartel. Siguen vigentes la lista BIGOT, la censura y el FLASH.";
         } else if (this.dia.numero >= 3) {
             texto = "Desde hoy los mensajes llevan precedencia: FLASH (atender ya) e INMEDIATO (dentro de la hora). Puede sellar FLASH una orden urgente: sale antes por teletipo. Quien abuse del FLASH satura la línea. Las palomas de la jaula llevan órdenes al frente aunque no haya línea.";
         }
@@ -178,8 +182,8 @@ class FabricaDocumentos {
             nombre: "Orden del coronel",
             titulo: "ORDEN DE OPERACIONES",
             de: CORONEL,
-            texto: this.dia.orden.texto + (this.dia.orden.tipo === "retirada" ? " Sellar, firmar y despachar YA." : " Cumplir hoy mismo. Sellar, firmar y despachar."),
-            precedencia: this.dia.orden.tipo === "retirada" ? "FLASH" : null,
+            texto: this.dia.orden.texto + (this.dia.orden.limite ? " Sellar, firmar y despachar YA." : " Cumplir hoy mismo. Sellar, firmar y despachar."),
+            precedencia: this.dia.orden.limite ? "FLASH" : null,
             limite: this.dia.orden.limite || null,
             sello: "APROBADO",
             firma: true,
@@ -215,6 +219,34 @@ class FabricaDocumentos {
             }
         });
         doc.plano = info.plano;
+        return doc;
+    }
+
+    listaBigot() {
+        const b = this.dia.bigot;
+        const lineas = b.autorizados.map((a) => a.nombre + " ..... copia " + a.copia);
+        return crearDocumento({
+            tipo: "listaBigot",
+            hoja: "orden",
+            nombre: "Lista BIGOT",
+            titulo: "LISTA BIGOT",
+            de: "Comisario Vogt",
+            texto: "Autorizados hoy:\n" + lineas.join("\n") + "\n\nSello vigente: " + b.sello,
+            puntua: false
+        });
+    }
+
+    carpeta(c) {
+        const doc = crearDocumento({
+            tipo: "carpeta",
+            hoja: "carpeta_clasificada",
+            nombre: "Carpeta BIGOT",
+            titulo: "SECRETO · BIGOT",
+            texto: c.contenido,
+            sello: c.valida ? "APROBADO" : "DENEGADO",
+            bandeja: c.valida ? "CAJA" : "G2"
+        });
+        doc.carpeta = c;
         return doc;
     }
 

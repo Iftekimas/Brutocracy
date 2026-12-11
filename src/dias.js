@@ -144,15 +144,21 @@ function generarDia(p) {
     }
 
     if (numero >= 3) {
+        prepararConsecuencias(dia, p);
+    }
+    if (numero === 3) {
         prepararDia3(dia, p);
+    } else if (numero === 4) {
+        prepararDia4(dia, p);
+    } else if (numero >= 5) {
+        prepararDia5(dia, p);
     }
 
     return dia;
 }
 
-function prepararDia3(dia, p) {
+function prepararConsecuencias(dia, p) {
     const lugares = Object.keys(LUGARES);
-
     dia.emboscada = null;
     const filtraciones = p.filtraciones || [];
     if (filtraciones.length > 0) {
@@ -170,6 +176,95 @@ function prepararDia3(dia, p) {
     for (let i = 0; i < cuantasQuejas; i++) {
         dia.quejas.push({ hora: azar(450, 950), texto: QUEJAS[i % QUEJAS.length], de: elegir(APELLIDOS_CIVILES) });
     }
+}
+
+function parecido(nombre) {
+    const partes = nombre.split(". ");
+    const apellido = partes[1];
+    const vocales = "aeiou";
+    const posiciones = [];
+    for (let i = 1; i < apellido.length; i++) {
+        if (vocales.includes(apellido[i])) {
+            posiciones.push(i);
+        }
+    }
+    const i = elegir(posiciones);
+    const otra = elegir(vocales.replace(apellido[i], "").split(""));
+    return partes[0] + ". " + apellido.slice(0, i) + otra + apellido.slice(i + 1);
+}
+
+function generarBigot(dia, horas) {
+    const oficiales = mezclar(OFICIALES);
+    const copias = mezclar([1, 2, 3, 4, 5]);
+    const autorizados = oficiales.slice(0, 5).map((nombre, i) => ({ nombre: nombre, copia: copias[i] }));
+    const colores = mezclar(Object.keys(COLORES_SELLO));
+    dia.bigot = { autorizados: autorizados, sello: colores[0], selloViejo: colores[1] };
+
+    const errores = horas.length >= 3 ? mezclar([null, ...mezclar(["nombre", "copia", "sello"]).slice(0, 2)]) : mezclar([null, elegir(["nombre", "copia", "sello"])]);
+    dia.carpetas = horas.map((hora, i) => {
+        const error = errores[i];
+        const a = elegir(autorizados);
+        let destinatario = a.nombre;
+        let copia = a.copia;
+        let sello = dia.bigot.sello;
+        if (error === "nombre") {
+            destinatario = Math.random() < 0.5 ? elegir(oficiales.slice(5)) : parecido(a.nombre);
+        } else if (error === "copia") {
+            copia = elegir([1, 2, 3, 4, 5].filter((c) => c !== a.copia));
+        } else if (error === "sello") {
+            sello = dia.bigot.selloViejo;
+        }
+        return { hora: hora, destinatario: destinatario, copia: copia, sello: sello, contenido: elegir(CONTENIDOS_BIGOT), valida: !error, error: error };
+    });
+}
+
+function prepararDia4(dia, p) {
+    dia.orden = { unidad: "3.ª", lugar: dia.lugar1, texto: "Mover la 3.ª Compañía al " + dia.lugar1 + " para frenar la columna enemiga." };
+    dia.pedidoUnidad = "3.ª";
+    generarBigot(dia, [azar(430, 520), azar(620, 720), azar(820, 920)]);
+    const falsa = dia.carpetas.find((c) => !c.valida);
+    dia.interceptados.push({
+        hora: Math.max(380, falsa.hora - azar(60, 100)),
+        efecto: "espia",
+        plano: sinAcentos("Nuestro agente llevara una carpeta para " + falsa.destinatario.split(". ")[1])
+    });
+}
+
+function prepararDia5(dia, p) {
+    const lugares = Object.keys(LUGARES);
+    const lugar = elegir(lugares.filter((l) => l !== dia.lugar1));
+    const horaOrden = azar(560, 640);
+    const horaAtaque = horaOrden + azar(110, 140);
+    dia.lugar2 = lugar;
+    dia.horas.orden = horaOrden;
+    dia.horas.reporte2 = horaOrden - azar(20, 40);
+    dia.orden = {
+        unidad: "2.ª",
+        tipo: "defensa",
+        lugar: lugar,
+        lugarAtaque: lugar,
+        limite: horaAtaque,
+        texto: "El enemigo atacará el " + lugar + " a las " + textoHora(horaAtaque) + ". Mover la 2.ª Compañía a defenderlo antes de esa hora.",
+        textoExito: "Orden recibida a las {hora}. La 2.ª Compañía llegó al " + lugar + " antes del ataque.",
+        textoTarde: "La orden llegó a las {hora}, tarde. El enemigo ya había tomado el " + lugar + ".",
+        resumenTarde: "La orden de defensa llegó tarde: el enemigo tomó el " + lugar + "."
+    };
+    dia.pedidoUnidad = "3.ª";
+    generarBigot(dia, [azar(450, 540), azar(800, 900)]);
+
+    dia.bombardeo = { hora: azar(680, 840) };
+    dia.interceptados = dia.interceptados.filter((i) => i.efecto !== "sabotaje" && i.efecto !== "gasolina");
+    dia.interceptados.push({
+        hora: dia.bombardeo.hora - azar(120, 180),
+        efecto: "bombardeo",
+        plano: sinAcentos("Bombardearemos su cuartel a las " + Math.floor(dia.bombardeo.hora / 60))
+    });
+    dia.lineaCortada = null;
+    dia.investigacion = (p.secretosMalAyer || 0) > 0 ? { hora: azar(400, 450) } : null;
+}
+
+function prepararDia3(dia, p) {
+    const lugares = Object.keys(LUGARES);
 
     let donde2 = null;
     if (dia.noticia && dia.noticia.resultado === "cumplida" && dia.noticia.unidad === "2.ª") {
@@ -191,7 +286,10 @@ function prepararDia3(dia, p) {
         lugar: lugarSeguro,
         lugarAtaque: lugarAtaque,
         limite: horaAtaque,
-        texto: "La columna enemiga atacará el " + lugarAtaque + " a las " + textoHora(horaAtaque) + ". Retirar la 2.ª Compañía al " + lugarSeguro + " antes de esa hora."
+        texto: "La columna enemiga atacará el " + lugarAtaque + " a las " + textoHora(horaAtaque) + ". Retirar la 2.ª Compañía al " + lugarSeguro + " antes de esa hora.",
+        textoExito: "Orden recibida a las {hora}. La 2.ª Compañía se retiró al " + lugarSeguro + " antes del ataque.",
+        textoTarde: "La orden llegó a las {hora}, tarde. El enemigo nos sorprendió en el " + lugarAtaque + ".",
+        resumenTarde: "La orden de retirada llegó tarde: la 2.ª fue sorprendida en el " + lugarAtaque + "."
     };
     dia.pedidoUnidad = "3.ª";
     dia.ordenRutina = {

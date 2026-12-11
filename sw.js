@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261211-1656";
+const CACHE = "brutocracy-20261211-1714";
 
 const ARCHIVOS = [
     "./",
@@ -11,6 +11,7 @@ const ARCHIVOS = [
     "src/escenas/Carga.js",
     "src/escenas/Diario.js",
     "src/escenas/Escritorio.js",
+    "src/escenas/Final.js",
     "src/escenas/Menu.js",
     "src/main.js",
     "src/pantalla.js",

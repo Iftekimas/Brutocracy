@@ -8,7 +8,7 @@ Jugar: https://iftekimas.github.io/Brutocracy/
 
 Al abrir el juego aparece el menú: **Nueva partida** o **Continuar**. La partida se guarda en el navegador al empezar cada día y al terminarlo. Lo que pasa un día sigue al siguiente: los soldados, la gasolina de reserva, dónde quedó el enemigo, lo que sabías en el mapa (llega en gris porque ya es viejo) y qué pasó con tu orden, que te cuenta el "Informe de la noche". En el diario de guerra puedes pasar al día siguiente o repetir el día.
 
-Por ahora hay 3 días escritos.
+La demo tiene 5 días y un final: al terminar el Día 5, el alto mando revisa tu hoja de servicio y decide si te asciende, te amonesta, te manda al frente o te arresta.
 
 ## Día 3: FLASH y palomas
 
@@ -17,6 +17,24 @@ Por ahora hay 3 días escritos.
 - La orden del día es una **retirada FLASH**: tiene que llegar a la 2.ª Compañía antes de la hora del ataque. El mensajero tarda más de una hora, el teletipo es rápido si hay línea y la paloma vuela aunque la corten.
 - Las órdenes tienen un tercer sello, **FLASH**: por teletipo salen en 5-10 min en vez de 15-30. Si se lo pones a la orden de rutina, saturas el teletipo una hora y el comisario lo anota.
 - **Palomas**: arrastra una orden sellada y firmada a la jaula. Hay 3 por partida (la etiqueta de la jaula dice cuántas quedan) y algunas se pierden con mal clima.
+
+## Día 4: secretos BIGOT
+
+- Por la mañana llega la **lista BIGOT**: quién puede recibir secretos hoy, con qué número de copia, y el color del sello vigente.
+- Llegan **carpetas clasificadas**. Ábrelas y compara: el nombre exacto (cuidado con los nombres casi iguales), el número de copia y el color del sello.
+- Si todo coincide: sello APROBADO y arrástrala a la **caja fuerte** (esquina inferior derecha). Si algo falla: DENEGADO y a G2.
+- Un secreto sobre la mesa al final del día, una carpeta buena fuera de la caja o una falsa guardada como buena cuentan como secreto mal guardado: al día siguiente el comisario te interroga 30 minutos.
+- Un mensaje interceptado avisa a nombre de quién llega la carpeta falsa.
+
+## Día 5: firma del comisario y bombardeo
+
+- Toda orden necesita la **segunda firma de Vogt**. Sella y firma la orden, ábrela y pulsa PEDIR FIRMA VOGT: se la lleva y la devuelve entre 20 y 40 minutos después. Sin su firma, la tropa la rechaza.
+- La orden del día es FLASH: defender un lugar antes de la hora del ataque, así que el tiempo de Vogt cuenta.
+- A media jornada hay un **bombardeo**: sirena, temblores, la luz baja, los papeles se revuelven por la mesa, se corta la línea y puede morir una paloma. Si descifraste el aviso a tiempo, los papeles están a salvo.
+
+## Final
+
+Después del diario del Día 5 aparece la **resolución del alto mando** con tu hoja de servicio: aciertos de cada día, datos filtrados, secretos mal guardados, órdenes que no se cumplieron y abusos del FLASH. Desde el menú puedes volver a verla o empezar una partida nueva.
 
 ## Sonido y sin internet
 
@@ -75,6 +93,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `src/tutorial.js`: el tutorial del comisario Vogt (textos, notas de cada papel y correcciones).
 - `src/escenas/Carga.js`: carga imágenes y fuentes.
 - `src/escenas/Menu.js`: menú de inicio.
+- `src/escenas/Final.js`: resolución del alto mando al terminar el Día 5.
 - `src/escenas/Escritorio.js`: la escena principal.
 - `src/escenas/Diario.js`: el diario de guerra al final del día.
 - `assets/img/`: los assets en PNG. Los documentos tienen versión grande y `_mesa`.

@@ -116,3 +116,18 @@ const QUEJAS = [
 ];
 
 const APELLIDOS_CIVILES = ["Sra. Rocha", "Sra. Lenz", "Sra. Vasko", "Sra. Moll", "Sra. Brandt", "Sra. Kessel"];
+
+const OFICIALES = [
+    "Cap. Vorn", "Cap. Ilescu", "Cap. Ostrov", "Cap. Mirel", "Tte. Varga",
+    "May. Holt", "Tte. Lenz", "May. Dreyer", "Cap. Ivanko", "Tte. Sorel"
+];
+
+const COLORES_SELLO = { VERDE: 0x5c6b3a, AZUL: 0x4f6fa0, ROJO: 0xc23b22 };
+
+const CONTENIDOS_BIGOT = [
+    "Planos de la Operación Hierro",
+    "Horarios del tren de suministros",
+    "Mapa de los campos minados",
+    "Claves de la próxima semana",
+    "Agentes en la retaguardia enemiga"
+];

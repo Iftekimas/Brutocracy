@@ -1,4 +1,4 @@
-const DIAS_ESCRITOS = 3;
+const DIAS_ESCRITOS = 5;
 const CLAVE_GUARDADO = "brutocracy_partida";
 
 function nuevaPartida() {
@@ -22,6 +22,10 @@ function nuevaPartida() {
         filtraciones: [],
         tachonesAyer: 0,
         palomas: 3,
+        secretosMal: 0,
+        secretosMalAyer: 0,
+        ordenesFallidas: 0,
+        abusosFlash: 0,
         historial: []
     };
 }
@@ -43,6 +47,10 @@ function partidaDePrueba(numero) {
     if (numero > 2) {
         p.filtraciones = [{ motivo: "lugar", lugar: elegir(Object.keys(LUGARES)) }];
         p.tachonesAyer = 2;
+    }
+    if (numero > 4) {
+        p.secretosMalAyer = 1;
+        p.secretosMal = 1;
     }
     return p;
 }
