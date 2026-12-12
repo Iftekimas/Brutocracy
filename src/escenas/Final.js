@@ -24,7 +24,7 @@ const VEREDICTOS = {
         titulo: "ARRESTADO",
         sello: "ARRESTO",
         color: "#8B1E1E",
-        texto: "Demasiados secretos y datos fuera de lugar. El comisario lo acompaña a la oficina del sótano.",
+        texto: "Demasiados secretos y datos fuera de lugar. El comisario lo acompaña a los calabozos del Comisariado.",
         vogt: "Siéntese. Tenemos mucho de qué hablar."
     }
 };
