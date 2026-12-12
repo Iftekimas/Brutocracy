@@ -54,6 +54,8 @@ class Escritorio extends Phaser.Scene {
         this.palomas = this.partida.palomas === undefined ? 3 : this.partida.palomas;
         this.saturadoHasta = 0;
         this.alerta = null;
+        this.apagon = null;
+        this.linterna = null;
         this.pararSirena = null;
         this.grieta = null;
         this.relojMusica = 0;
@@ -155,7 +157,7 @@ class Escritorio extends Phaser.Scene {
 
     colocarLados(margen) {
         this.calendario.setPosition(Math.round(-margen / 2), 36).setVisible(margen >= 30);
-        this.chuleta.setPosition(Math.round(480 + margen / 2), 22).setVisible(margen >= 50);
+        this.chuleta.setPosition(Math.round(480 + margen / 2), esTactil(this) ? 32 : 22).setVisible(margen >= 50);
         if (this.notaCensura) {
             this.notaCensura.setPosition(Math.round(480 + margen / 2), 128).setVisible(margen >= 50);
         }
@@ -453,6 +455,9 @@ class Escritorio extends Phaser.Scene {
         if (this.alerta) {
             this.avanzarAlerta(delta);
         }
+        if (this.apagon) {
+            this.dibujarApagon();
+        }
         this.relojMusica += delta;
         if (this.relojMusica > 1000) {
             this.relojMusica = 0;
@@ -693,6 +698,8 @@ class Escritorio extends Phaser.Scene {
 
     aviso(texto, x, y) {
         const partes = this.globo(Math.round(x), Math.round(y), texto);
+        partes[0].setDepth(4950);
+        partes[1].setDepth(4951);
         this.tweens.add({
             targets: partes,
             y: "-=8",
@@ -1055,6 +1062,67 @@ class Escritorio extends Phaser.Scene {
         this.aviso("¡Se quema: " + doc.nombre + "!", Phaser.Math.Clamp(caja.centerX - 40, 20, 380), Math.max(120, caja.top - 14));
     }
 
+    cortarLuz(minutos) {
+        if (!this.textures.exists("linterna")) {
+            const tamano = 128;
+            const textura = this.textures.createCanvas("linterna", tamano, tamano);
+            const ctx = textura.getContext();
+            const gradiente = ctx.createRadialGradient(tamano / 2, tamano / 2, 0, tamano / 2, tamano / 2, tamano / 2);
+            gradiente.addColorStop(0, "rgba(255, 255, 255, 1)");
+            gradiente.addColorStop(0.45, "rgba(255, 255, 255, 0.95)");
+            gradiente.addColorStop(1, "rgba(255, 255, 255, 0)");
+            ctx.fillStyle = gradiente;
+            ctx.fillRect(0, 0, tamano, tamano);
+            textura.refresh();
+        }
+        const capa = this.add.renderTexture(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270).setOrigin(0).setDepth(4900);
+        const tactil = esTactil(this);
+        this.apagon = { capa: capa, x: 240, y: 190, tactil: tactil, escala: tactil ? 1.25 : 1 };
+        this.mundo.minutosApagon = minutos;
+        const mover = (puntero) => {
+            if (!this.apagon) {
+                return;
+            }
+            this.apagon.x = puntero.worldX;
+            this.apagon.y = puntero.worldY - (this.apagon.tactil ? 28 : 0);
+        };
+        this.input.on("pointermove", mover);
+        this.input.on("pointerdown", mover);
+        this.apagon.mover = mover;
+        this.dibujarApagon();
+        this.lampara.setTint(0x4a4a4a);
+        this.luzLampara.setVisible(false);
+        this.aviso("Se fue la luz", 200, 120);
+        this.programar(this.minutos + minutos, () => this.volverLuz());
+    }
+
+    dibujarApagon() {
+        const a = this.apagon;
+        if (!this.linterna) {
+            this.linterna = this.make.image({ key: "linterna", add: false }).setOrigin(0.5);
+        }
+        this.linterna.setScale(a.escala * (0.97 + Math.random() * 0.03));
+        a.capa.clear();
+        a.capa.fill(0x05070c, 0.94);
+        a.capa.erase(this.linterna, a.x + MARGEN_MAXIMO, a.y);
+    }
+
+    volverLuz() {
+        const a = this.apagon;
+        if (!a) {
+            return;
+        }
+        this.input.off("pointermove", a.mover);
+        this.input.off("pointerdown", a.mover);
+        this.tweens.add({ targets: a.capa, alpha: 0, duration: 400, onComplete: () => a.capa.destroy() });
+        this.apagon = null;
+        this.lampara.clearTint();
+        this.luzLampara.setVisible(true);
+        this.sonido.clic();
+        this.sonido.tono(120, 0.4, "sawtooth", 0.02);
+        this.aviso("Volvió la luz", 200, 120);
+    }
+
     finBombardeo() {
         const a = this.alerta;
         const b = this.dia.bombardeo;
@@ -1090,8 +1158,11 @@ class Escritorio extends Phaser.Scene {
             o.destroy();
         }
         this.tweens.add({ targets: a.oscuridad, alpha: 0, duration: 1500, onComplete: () => a.oscuridad.destroy() });
-        this.lampara.clearTint();
-        this.luzLampara.setVisible(true);
+        let apagon = a.apagada ? Phaser.Math.Between(45, 60) : Phaser.Math.Between(75, 100);
+        if (b.ligero) {
+            apagon = Phaser.Math.Between(30, 45);
+        }
+        this.cortarLuz(apagon);
         this.alerta = null;
         Musica.callar(false, 3000);
         Musica.tension(0);
@@ -2449,6 +2520,9 @@ class Escritorio extends Phaser.Scene {
             }
             if (this.mundo.lineaBombardeo) {
                 consecuencias.push("Las bombas cortaron la línea " + this.mundo.lineaBombardeo + " minutos.");
+            }
+            if (this.mundo.minutosApagon) {
+                consecuencias.push("Trabajaste " + this.mundo.minutosApagon + " minutos a oscuras.");
             }
         }
         if (this.mundo.palomaBombardeo) {

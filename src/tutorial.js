@@ -152,7 +152,7 @@ const EVENTOS = {
         zona: [100, 120, 44, 44]
     },
     bombardeo: {
-        texto: "Ya pasó. Llegará el parte de daños: archívalo con el personal. Recoge lo que quede en la mesa; sigue siendo tu responsabilidad, con bombas o sin ellas.",
+        texto: "Ya pasó, pero las bombas cortaron la luz. Mueve el ratón o el dedo: es tu linterna. Llegará el parte de daños: va con el personal. El papeleo no espera a nadie.",
         zona: null
     },
     rapido: {

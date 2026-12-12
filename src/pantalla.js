@@ -66,6 +66,17 @@ function seguirPantalla(escena, alCambiar) {
     escena.events.once("shutdown", () => escena.scale.off("resize", ajustar));
 }
 
+function esTactil(escena) {
+    return !!escena.sys.game.device.input.touch;
+}
+
+function colocarIcono(escena, icono, puesto) {
+    const tactil = esTactil(escena);
+    const escala = tactil ? 1.6 : 1;
+    const paso = tactil ? 31 : 17;
+    icono.setScale(escala).setPosition(escena.scale.width - paso * puesto, tactil ? 4 : 3);
+}
+
 function esAppInstalada() {
     return window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || window.navigator.standalone === true;
 }
@@ -88,7 +99,7 @@ function botonPantallaCompleta(escena) {
             const sentido = grande ? -1 : 1;
             icono.strokePoints([{ x: cx + dx * 3 * sentido, y: cy }, { x: cx, y: cy }, { x: cx, y: cy + dy * 3 * sentido }], false);
         }
-        icono.setPosition(escena.scale.width - 17, 3);
+        colocarIcono(escena, icono, 1);
     };
     dibujar();
     icono.setInteractive(new Phaser.Geom.Rectangle(-4, -3, 22, 22), Phaser.Geom.Rectangle.Contains);
@@ -166,7 +177,7 @@ function botonSonido(escena) {
             icono.lineBetween(9, 5, 12, 9);
             icono.lineBetween(12, 5, 9, 9);
         }
-        icono.setPosition(escena.scale.width - 34, 3);
+        colocarIcono(escena, icono, 2);
     };
     dibujar();
     icono.setInteractive(new Phaser.Geom.Rectangle(-3, -3, 20, 20), Phaser.Geom.Rectangle.Contains);

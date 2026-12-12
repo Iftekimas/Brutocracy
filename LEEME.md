@@ -42,7 +42,8 @@ La demo tiene 5 días y un final: al terminar el Día 5, el alto mando revisa tu
    - Con la luz encendida: 7 bombas, casi todas encima, 5 a 10 bajas, 40 minutos en el refugio. Si nadie te avisó, se queman 1 o 2 papeles de la mesa (cuentan como error) y puede morir una paloma.
    - Si nadie te avisó (no descifraste el mensaje interceptado), los papeles se revuelven por la mesa. Si te avisaron, estaban en el refugio.
    - La línea queda cortada 90 a 120 minutos, salvo que tuvieras el aviso y apagaras la luz.
-4. Poco después llega el **parte de daños** (INMEDIATO, va a G1) con las bajas y lo que se perdió.
+4. **Apagón:** las bombas cortan la luz. Todo queda a oscuras y el ratón (o el dedo, con la luz un poco por encima para que no la tape) es una linterna pequeña: hay que buscar y leer los papeles con ella. Dura 45 a 60 minutos si apagaste la lámpara, 75 a 100 si no, y 30 a 45 en el bombardeo ligero. Más adelante se podrá ir al panel eléctrico a arreglarla.
+5. Poco después llega el **parte de daños** (INMEDIATO, va a G1) con las bajas y lo que se perdió.
 
 Las bajas se restan de los efectivos del día siguiente, salen en el diario y cuentan en la resolución final (un punto menos por baja).
 
@@ -53,12 +54,12 @@ Después del diario del Día 5 aparece la **resolución del alto mando** con tu 
 ## Música
 
 - Hecha con `herramientas/componer_musica.py` (Python con numpy y scipy, más ffmpeg). Escribe `assets/musica/*.ogg` y `.mp3`.
-- **Menú y resolución final:** marcha militar en re menor. **Escritorio:** dos piezas que se turnan sin cortes, la de oficina con reloj, pizzicato y piano, y un vals en re menor con armonio. Cada una tiene su **capa de tensión** (cuerdas y timbales) que dura lo mismo y se mezcla encima cuando hay un FLASH pendiente, suena el teléfono, se acaba el plazo de la orden o hay alerta aérea. Durante las bombas la música se calla. **Diario:** piano lento. **Final:** remate de ascenso, amonestación o castigo y luego la marcha.
+- **Menú y resolución final:** marcha militar en re menor. **Escritorio:** música de oficina con reloj, pizzicato y piano, con una **capa de tensión** (cuerdas y timbales) de la misma duración que se mezcla encima cuando hay un FLASH pendiente, suena el teléfono, se acaba el plazo de la orden o hay alerta aérea. Durante las bombas la música se calla. **Diario (resumen del día):** vals en re menor con armonio. **Final:** remate de ascenso, amonestación o castigo y luego la marcha.
 - El botón del parlante silencia todo. El volumen se ajusta en la pausa.
 
 ## Pausa
 
-- **Esc** o **P** en el computador, o el botón **II** arriba a la derecha (celular). En pantalla completa, el primer Esc lo usa el navegador para salir de pantalla completa; ahí usa P.
+- **Esc** o **P** en el computador, o el botón **II** arriba a la derecha (en pantallas táctiles los tres botones de la esquina son más grandes). En pantalla completa, el primer Esc lo usa el navegador para salir de pantalla completa; ahí usa P.
 - Volumen de la música y de los efectos (10 niveles, 0 = apagado; se guarda), continuar, reiniciar el día y salir al menú. Reiniciar o salir piden un segundo toque, porque se pierde lo hecho en el día.
 - En el menú, el diario y la resolución la pausa solo trae el volumen. El menú también tiene "Créditos".
 

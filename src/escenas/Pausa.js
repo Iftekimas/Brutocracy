@@ -183,11 +183,11 @@ function botonPausa(escena, completo) {
         icono.fillStyle(0xf2d27a, 0.9);
         icono.fillRect(4, 3, 2, 8);
         icono.fillRect(8, 3, 2, 8);
-        icono.setPosition(escena.scale.width - 51, 3);
+        colocarIcono(escena, icono, 3);
     };
     dibujar();
-    icono.setInteractive(new Phaser.Geom.Rectangle(-3, -3, 20, 20), Phaser.Geom.Rectangle.Contains);
-    icono.on("pointerup", () => abrirPausa(escena, completo));
+    icono.setInteractive(new Phaser.Geom.Rectangle(-4, -3, 22, 22), Phaser.Geom.Rectangle.Contains);
+    icono.on("pointerdown", () => abrirPausa(escena, completo));
     if (escena.input.keyboard) {
         escena.input.keyboard.on("keydown-ESC", () => abrirPausa(escena, completo));
         escena.input.keyboard.on("keydown-P", () => abrirPausa(escena, completo));

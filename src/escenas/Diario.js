@@ -29,7 +29,7 @@ class Diario extends Phaser.Scene {
         botonPantallaCompleta(this);
         botonSonido(this);
         botonPausa(this, false);
-        Musica.tocar(this, "diario", 0.45);
+        Musica.tocar(this, "escritorio2", 0.42);
         this.add.rectangle(20, 10, 440, 250, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440);
 
         this.add.text(32, 18, "DIARIO DE GUERRA · DÍA " + numero, LETRA_TITULO);

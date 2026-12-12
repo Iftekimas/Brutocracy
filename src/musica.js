@@ -1,6 +1,6 @@
-const PISTAS_MUSICA = ["menu", "escritorio", "tension", "escritorio2", "tension2", "diario", "final_ascenso", "final_amonestacion", "final_castigo"];
+const PISTAS_MUSICA = ["menu", "escritorio", "tension", "escritorio2", "final_ascenso", "final_amonestacion", "final_castigo"];
 
-const LISTA_ESCRITORIO = [["escritorio", "tension"], ["escritorio2", "tension2"]];
+const LISTA_ESCRITORIO = [["escritorio", "tension"]];
 
 function musicaActiva() {
     return leerVolumen().musica > 0;

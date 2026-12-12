@@ -407,8 +407,8 @@ if __name__ == "__main__":
     exportar("menu", marcha_menu())
     exportar("escritorio", oficina())
     exportar("tension", tension())
-    exportar("diario", diario())
+    diario()
     for clave in ("ascenso", "amonestacion", "castigo"):
         exportar("final_" + clave, remate(clave))
     exportar("escritorio2", vals_oficina())
-    exportar("tension2", vals_tension())
+

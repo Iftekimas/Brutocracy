@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261212-1331";
+const CACHE = "brutocracy-20261212-1451";
 
 const ARCHIVOS = [
     "./",
@@ -83,7 +83,6 @@ const ARCHIVOS = [
     "assets/img/tira_teletipo.png",
     "assets/img/tira_teletipo_mesa.png",
     "assets/img/tubo_mensaje.png",
-    "assets/musica/diario.ogg",
     "assets/musica/escritorio.ogg",
     "assets/musica/escritorio2.ogg",
     "assets/musica/final_amonestacion.ogg",
@@ -91,7 +90,6 @@ const ARCHIVOS = [
     "assets/musica/final_castigo.ogg",
     "assets/musica/menu.ogg",
     "assets/musica/tension.ogg",
-    "assets/musica/tension2.ogg",
     "assets/sonidos/artilleria.ogg",
     "assets/sonidos/bomba.ogg",
     "assets/sonidos/bomba_lejana.ogg",
