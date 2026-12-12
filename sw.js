@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261212-1451";
+const CACHE = "brutocracy-20261212-1511";
 
 const ARCHIVOS = [
     "./",

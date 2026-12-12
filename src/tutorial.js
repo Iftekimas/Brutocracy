@@ -112,7 +112,7 @@ const EVENTOS = {
         zona: null
     },
     inicio2: {
-        texto: "Día 2. Ya conoces la mesa: hoy no te llevo de la mano. Solo te enseñaré una cosa nueva, porque es asunto mío: la censura del correo.",
+        texto: "Día 2. Ya conoces la mesa: hoy no te llevo de la mano. Solo te enseñaré dos cosas nuevas: la censura del correo y la tarjeta de cifrado.",
         zona: null
     },
     censura: {
@@ -146,6 +146,10 @@ const EVENTOS = {
     firmaVogt: {
         texto: "Esta orden necesita mi firma además de la tuya. Séllala, fírmala y pulsa PEDIR FIRMA VOGT. Tardo lo que tardo: no la dejes para el final.",
         zona: [150, 126, 186, 134]
+    },
+    slidex: {
+        texto: "Llegó un teletipo de nuestras tropas, cifrado. Ábrelo: cada par de letras es fila y columna de la tarjeta. Toca las casillas en orden y pulsa PROBAR. Sin descifrar, G2 no puede tocar el mapa.",
+        zona: null
     },
     alerta: {
         texto: "¡Alerta aérea! Apaga la lámpara antes de que lleguen los aviones: un cuartel a oscuras es un blanco difícil. Tócala ya. Cada luz encendida cuesta vidas.",
@@ -183,7 +187,7 @@ class Tutorial {
         if (!this.activo || this.vistos[clave]) {
             return;
         }
-        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"], 4: ["inicio4", "bigot", "alerta", "bombardeo"], 5: ["inicio5", "firmaVogt", "alerta", "bombardeo"] };
+        const permitidos = { 2: ["inicio2", "censura", "slidex"], 3: ["inicio3", "flash", "palomas"], 4: ["inicio4", "bigot", "alerta", "bombardeo"], 5: ["inicio5", "firmaVogt", "alerta", "bombardeo"] };
         if (!this.completo && !(permitidos[this.escena.dia.numero] || []).includes(clave)) {
             return;
         }

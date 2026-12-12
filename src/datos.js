@@ -131,3 +131,35 @@ const CONTENIDOS_BIGOT = [
     "Claves de la próxima semana",
     "Agentes en la retaguardia enemiga"
 ];
+
+const SLIDEX_FILAS = 10;
+const SLIDEX_COLUMNAS = 5;
+const SLIDEX_PALABRAS = [
+    "COLUMNA", "ENEMIGA", "TANQUES", "VISTA EN", "RUMBO SUR",
+    "RUMBO NORTE", "AVANZA HACIA", "SE MOVIÓ", "ATACARÁ", "EN",
+    "CORRIGE", "SON", "NO", "SIGUE EN", "SE RETIRÓ",
+    "AHORA EN", "LO SABÍAN", "STOP", "REPITO", "URGENTE",
+    "0", "1", "2", "3", "4",
+    "5", "6", "7", "8", "9",
+    "RÍO VEL", "PUENTE KARST", "CRUCE DE OSK", "BOSQUE DE LEM", "CERRO 204",
+    "TROPA", "CAÑONES", "CAMIÓN", "APOYO", "BIDONES",
+    "2.ª CÍA.", "3.ª CÍA.", "BAJAS", "BALAS", "SIN NOVEDAD",
+    "AL ALBA", "DE NOCHE", "NORTE", "SUR", "ESTE"
+];
+
+function palabraLugar(lugar) {
+    return lugar.toUpperCase().replace("PUENTE DE ", "PUENTE ");
+}
+
+function cifrasSlidex(numero) {
+    return String(numero).split("");
+}
+
+function textoSlidex(palabras) {
+    let texto = "";
+    palabras.forEach((p, i) => {
+        const pegada = /^[0-9]$/.test(p) && i > 0 && /^[0-9]$/.test(palabras[i - 1]);
+        texto += (i === 0 || pegada ? "" : " ") + p;
+    });
+    return texto + ".";
+}

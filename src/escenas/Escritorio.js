@@ -664,6 +664,9 @@ class Escritorio extends Phaser.Scene {
             if (doc.tipo === "cifrado") {
                 this.tutorial.evento("cifrado");
             }
+            if (doc.slidex) {
+                this.tutorial.evento("slidex");
+            }
             if (!this.lineaCortada && this.colaTeletipo.length > 0) {
                 this.llegaPorTeletipo(this.colaTeletipo.shift());
             }
@@ -1628,7 +1631,7 @@ class Escritorio extends Phaser.Scene {
         objetos.push(fondo);
 
         const escala = doc.hoja.startsWith("tira") ? 2 : 1;
-        const centroY = doc.tipo === "cifrado" ? 62 : 135;
+        const centroY = doc.tipo === "cifrado" || doc.slidex ? 62 : 135;
         const hoja = this.add.image(150, centroY, doc.hoja).setScale(escala).setInteractive();
         objetos.push(hoja);
         const izq = Math.round(150 - (hoja.width * escala) / 2);
@@ -1650,6 +1653,9 @@ class Escritorio extends Phaser.Scene {
         }
         if (doc.tipo === "cifrado") {
             pistas.push("Pon la clave del día y pulsa PROBAR");
+        }
+        if (doc.slidex && !doc.estado.descifrado && !doc.estado.arruinado) {
+            pistas.push("Toca en la tarjeta la casilla de cada par");
         }
         if (doc.sello) {
             pistas.push("Arrastra un sello sobre el papel");
@@ -1710,6 +1716,9 @@ class Escritorio extends Phaser.Scene {
         }
         if (doc.tipo === "cifrado") {
             this.crearDescifrador(doc, objetos);
+        }
+        if (doc.slidex) {
+            this.crearTarjetaSlidex(doc, objetos);
         }
         if (doc.censura) {
             this.crearRotulador(doc, objetos);
@@ -1904,6 +1913,152 @@ class Escritorio extends Phaser.Scene {
         boton(222, 134, 46, ">", () => girar(1));
         boton(116, 152, 68, "PROBAR", () => this.probarClave(doc));
         actualizar();
+    }
+
+    crearTarjetaSlidex(doc, objetos) {
+        const s = this.dia.slidex;
+        const e = doc.estado;
+        const poner = (o) => {
+            o.setDepth(1300);
+            objetos.push(o);
+            return o;
+        };
+        if (!e.respuestas) {
+            e.respuestas = doc.slidex.map(() => null);
+            e.fallos = 0;
+            e.activa = 0;
+        }
+        const terminado = () => e.descifrado || e.arruinado;
+
+        const gx = 296;
+        const gy = 42;
+        const ancho = 35;
+        const alto = 17;
+        poner(this.add.rectangle(281, 18, 194, 206, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        poner(this.add.text(284, 21, "TARJETA DE CIFRADO", LETRA_TITULO));
+        poner(this.add.text(472, 22, "tiras del día " + this.dia.numero, LETRA).setOrigin(1, 0).setColor("#6B5440"));
+        s.columnas.forEach((letra, c) => {
+            poner(this.add.text(gx + c * ancho + ancho / 2, gy - 9, letra, LETRA_TITULO).setOrigin(0.5, 0).setColor("#8B1E1E"));
+        });
+        const celdas = [];
+        for (let f = 0; f < SLIDEX_FILAS; f++) {
+            poner(this.add.text(286, gy + f * alto + 4, s.filas[f], LETRA_TITULO).setColor("#8B1E1E"));
+            for (let c = 0; c < SLIDEX_COLUMNAS; c++) {
+                const palabra = SLIDEX_PALABRAS[f * SLIDEX_COLUMNAS + c];
+                const caja = poner(this.add.rectangle(gx + c * ancho, gy + f * alto, ancho - 1, alto - 1, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0xc2b280));
+                const texto = poner(this.add.text(gx + c * ancho + ancho / 2, gy + f * alto + alto / 2, palabra, LETRA).setOrigin(0.5).setAlign("center").setWordWrapWidth(ancho - 3).setLineSpacing(-1));
+                caja.setInteractive({ useHandCursor: true });
+                caja.on("pointerdown", () => caja.setFillStyle(0xf2d27a));
+                caja.on("pointerout", () => caja.setFillStyle(0xf4eed8));
+                caja.on("pointerup", () => {
+                    caja.setFillStyle(0xf4eed8);
+                    if (terminado()) {
+                        return;
+                    }
+                    e.respuestas[e.activa] = palabra;
+                    e.malas = (e.malas || []).filter((i) => i !== e.activa);
+                    this.sonido.clic();
+                    const libre = e.respuestas.findIndex((r, i) => r === null && i > e.activa);
+                    const cualquiera = e.respuestas.findIndex((r) => r === null);
+                    e.activa = libre >= 0 ? libre : cualquiera >= 0 ? cualquiera : e.activa;
+                    actualizar();
+                });
+                celdas.push(caja);
+            }
+        }
+
+        poner(this.add.rectangle(22, 92, 256, 134, 0xe8dcb5).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        poner(this.add.text(28, 95, "MENSAJE DE NUESTRAS TROPAS", LETRA_TITULO));
+        const huecos = doc.slidex.map((p, i) => {
+            const col = i < 5 ? 0 : 1;
+            const fila = i % 5;
+            const x = 28 + col * 124;
+            const y = 108 + fila * 15;
+            const marco = poner(this.add.rectangle(x + 16, y, 102, 13, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x8c7a5b));
+            poner(this.add.text(x, y + 3, p.par, LETRA_TITULO).setColor("#8B1E1E"));
+            const texto = poner(this.add.text(x + 19, y + 3, "", LETRA));
+            marco.setInteractive({ useHandCursor: true });
+            marco.on("pointerup", () => {
+                if (!terminado()) {
+                    e.activa = i;
+                    actualizar();
+                }
+            });
+            return { marco: marco, texto: texto };
+        });
+        const vista = poner(this.add.text(28, 186, "", LETRA).setWordWrapWidth(244));
+        const estado = poner(this.add.text(28, 212, "", LETRA));
+
+        const actualizar = () => {
+            huecos.forEach((h, i) => {
+                const mala = (e.malas || []).includes(i);
+                h.texto.setText(e.respuestas[i] || "").setColor(mala ? "#C23B22" : "#1A1614");
+                h.marco.setStrokeStyle(i === e.activa && !terminado() ? 2 : 1, i === e.activa && !terminado() ? 0x8b1e1e : mala ? 0xc23b22 : 0x8c7a5b);
+            });
+            if (e.descifrado) {
+                vista.setText(doc.textoPlano).setColor("#1A1614");
+                estado.setText("DESCIFRADO · archívalo en G2").setColor("#5C6B3A");
+            } else if (e.arruinado) {
+                vista.setText("").setColor("#8C7A5B");
+                estado.setText("ARRUINADO: demasiados errores").setColor("#C23B22");
+            } else {
+                vista.setText("");
+                estado.setText("Intentos: " + (3 - e.fallos) + " de 3 · cada error cuesta 20 min").setColor(e.fallos > 0 ? "#C23B22" : "#6B5440");
+            }
+        };
+
+        const caja = poner(this.add.rectangle(196, 186, 76, 15, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440));
+        const etiqueta = poner(this.add.text(234, 190, "PROBAR", LETRA_TITULO).setOrigin(0.5, 0));
+        caja.setInteractive({ useHandCursor: true });
+        caja.on("pointerup", () => {
+            if (terminado()) {
+                return;
+            }
+            if (e.respuestas.some((r) => r === null)) {
+                this.aviso("Faltan pares por buscar", 120, 176);
+                return;
+            }
+            this.probarSlidex(doc);
+            if (e.descifrado) {
+                this.cerrarDocumento();
+                this.abrirDocumento(doc);
+                return;
+            }
+            actualizar();
+        });
+        if (terminado()) {
+            caja.setVisible(false);
+            etiqueta.setVisible(false);
+        }
+        actualizar();
+    }
+
+    probarSlidex(doc) {
+        const e = doc.estado;
+        e.malas = [];
+        doc.slidex.forEach((p, i) => {
+            if (e.respuestas[i] !== p.palabra) {
+                e.malas.push(i);
+            }
+        });
+        if (e.malas.length === 0) {
+            e.descifrado = true;
+            doc.texto = doc.textoPlano;
+            this.sonido.sello();
+            this.aviso("¡Descifrado!", 120, 176);
+            return;
+        }
+        e.fallos++;
+        this.minutos += 20;
+        this.sonido.tono(110, 0.3, "square", 0.05);
+        this.cameras.main.shake(120, 0.004);
+        if (e.fallos >= 3) {
+            e.arruinado = true;
+            this.aviso("Mensaje arruinado", 110, 176);
+        } else {
+            e.activa = e.malas[0];
+            this.aviso(e.malas.length + (e.malas.length === 1 ? " par mal buscado" : " pares mal buscados") + ": -20 min", 96, 176);
+        }
     }
 
     probarClave(doc) {
@@ -2439,6 +2594,21 @@ class Escritorio extends Phaser.Scene {
                 }
                 if (deMas > 0) {
                     marcar(false, nombre + ": tachaste " + deMas + (deMas === 1 ? " frase inofensiva." : " frases inofensivas."));
+                }
+            }
+
+            if (doc.slidex) {
+                const e = doc.estado;
+                const fallos = e.fallos || 0;
+                if (e.descifrado) {
+                    marcar(true, "Descifraste un teletipo del frente con la tarjeta.");
+                } else if (e.arruinado) {
+                    marcar(false, "Arruinaste un teletipo del frente buscando mal en la tarjeta.");
+                } else {
+                    marcar(false, "Un teletipo del frente quedó sin descifrar.");
+                }
+                if (fallos > 0 && !e.arruinado) {
+                    marcar(false, "Buscaste mal en la tarjeta " + fallos + (fallos === 1 ? " vez" : " veces") + ": perdiste " + fallos * 20 + " minutos.");
                 }
             }
 

@@ -39,7 +39,7 @@ class FabricaDocumentos {
     circular() {
         let texto = "Escribiente: archiva cada papel en su bandeja. G1 Personal, G2 Inteligencia, G3 Operaciones, G4 Logística. Toca un papel para leerlo, sellarlo o firmarlo. Las órdenes firmadas se despachan: a la ranura (mensajero, lento) o al teletipo (rápido, pero el enemigo escucha).";
         if (this.dia.numero === 2) {
-            texto = "Desde hoy se censura el correo de la tropa. Tache con el rotulador: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. Lo demás se deja. Cartas censuradas a G1. Recuerde: la clave de cifrado cambia cada día.";
+            texto = "Desde hoy se censura el correo de la tropa: tache lugares, cifras y planes; lo demás se deja; cartas a G1. Además, los teletipos del frente llegan cifrados: descífrelos con la tarjeta antes de archivarlos en G2.";
         } else if (this.dia.numero === 4) {
             texto = "Llegan documentos BIGOT. Solo para quien figura en la lista BIGOT de hoy, con su número de copia y el sello vigente. Correctos: APROBADO y a la caja fuerte. Dudosos: DENEGADO y a G2. Jamás deje un secreto sobre la mesa.";
         } else if (this.dia.numero >= 5) {
@@ -90,24 +90,45 @@ class FabricaDocumentos {
         });
     }
 
+    cifrarSlidex(doc, palabras) {
+        const s = this.dia.slidex;
+        if (!s) {
+            return doc;
+        }
+        doc.slidex = palabras.map((palabra) => {
+            const indice = SLIDEX_PALABRAS.indexOf(palabra);
+            const fila = Math.floor(indice / SLIDEX_COLUMNAS);
+            const columna = indice % SLIDEX_COLUMNAS;
+            return { palabra: palabra, par: s.filas[fila] + s.columnas[columna] };
+        });
+        doc.textoPlano = textoSlidex(palabras);
+        doc.texto = doc.slidex.map((p) => p.par).join(" ");
+        return doc;
+    }
+
     reporte(numero) {
         const d = this.dia;
         let texto;
         let lugar;
         let tanques;
+        let palabras;
         if (numero === 1) {
             lugar = d.lugar1;
             tanques = d.tanques1;
             texto = "COLUMNA ENEMIGA DE " + tanques + " TANQUES VISTA CERCA DEL " + lugar.toUpperCase() + ". RUMBO SUR.";
+            palabras = ["COLUMNA", "ENEMIGA", ...cifrasSlidex(tanques), "TANQUES", "VISTA EN", palabraLugar(lugar), "RUMBO SUR"];
         } else {
             lugar = d.lugar2;
             tanques = d.tanques2;
             if (d.numero >= 3) {
                 texto = (d.lugar2 === d.lugar1 ? "LA COLUMNA DE " + tanques + " TANQUES SE PREPARA PARA ATACAR EN EL " : "LA COLUMNA DE " + tanques + " TANQUES AVANZA HACIA EL ") + lugar.toUpperCase() + ".";
+                palabras = ["COLUMNA", "ENEMIGA", ...cifrasSlidex(tanques), "TANQUES", d.lugar2 === d.lugar1 ? "ATACARÁ" : "AVANZA HACIA", palabraLugar(lugar)];
             } else if (d.lugar2 === d.lugar1) {
                 texto = "CORRIGE REPORTE ANTERIOR: SON " + tanques + " TANQUES, NO " + d.tanques1 + ". SIGUEN EN EL " + lugar.toUpperCase() + ".";
+                palabras = ["CORRIGE", "SON", ...cifrasSlidex(tanques), "TANQUES", "NO", ...cifrasSlidex(d.tanques1), "SIGUE EN", palabraLugar(lugar)];
             } else {
                 texto = "LA COLUMNA DE " + tanques + " TANQUES SE MOVIÓ AL " + lugar.toUpperCase() + ".";
+                palabras = ["COLUMNA", "ENEMIGA", ...cifrasSlidex(tanques), "TANQUES", "SE MOVIÓ", palabraLugar(lugar)];
             }
         }
         const doc = crearDocumento({
@@ -120,28 +141,37 @@ class FabricaDocumentos {
             precedencia: d.numero >= 3 && numero === 2 ? "FLASH" : null,
             alArchivar: (d2, clave) => {
                 if (clave === "G2") {
-                    this.escena.verEnemigo(lugar, tanques);
+                    if (d2.slidex && !d2.estado.descifrado) {
+                        this.escena.aviso("Sin descifrar: el mapa no cambia", 300, 200);
+                    } else {
+                        this.escena.verEnemigo(lugar, tanques);
+                    }
                 }
             }
         });
         doc.tanques = tanques;
-        return doc;
+        return this.cifrarSlidex(doc, palabras);
     }
 
     retirada(lugarNuevo) {
-        return crearDocumento({
+        const doc = crearDocumento({
             tipo: "reporte",
             hoja: "tira_teletipo",
             nombre: "Teletipo",
             titulo: "TELETIPO",
             texto: "LA COLUMNA ENEMIGA ABANDONÓ SU POSICIÓN ANTES DE QUE LLEGÁRAMOS. PARECÍAN SABERLO. AHORA ESTÁ EN EL " + lugarNuevo.toUpperCase() + ".",
             bandeja: "G2",
-            alArchivar: (doc, clave) => {
+            alArchivar: (d2, clave) => {
                 if (clave === "G2") {
-                    this.escena.verEnemigo(lugarNuevo, null);
+                    if (d2.slidex && !d2.estado.descifrado) {
+                        this.escena.aviso("Sin descifrar: el mapa no cambia", 300, 200);
+                    } else {
+                        this.escena.verEnemigo(lugarNuevo, null);
+                    }
                 }
             }
         });
+        return this.cifrarSlidex(doc, ["COLUMNA", "ENEMIGA", "SE RETIRÓ", "LO SABÍAN", "AHORA EN", palabraLugar(lugarNuevo)]);
     }
 
     carta() {

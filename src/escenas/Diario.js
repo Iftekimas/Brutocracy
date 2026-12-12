@@ -1,5 +1,5 @@
 const MANANA = {
-    1: "Mañana: llega la censura de cartas.",
+    1: "Mañana: la censura de cartas y los teletipos cifrados con la tarjeta.",
     2: "Mañana: mensajes FLASH y palomas mensajeras.",
     3: "Mañana: documentos secretos BIGOT.",
     4: "Mañana: el comisario firma tus órdenes. Último día de la prueba.",

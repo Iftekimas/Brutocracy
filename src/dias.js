@@ -17,6 +17,10 @@ function generarDia(p) {
 
     dia.clima = elegir(Object.keys(CLIMAS));
     dia.clave = p.claves[(numero - 1) % p.claves.length];
+    if (numero >= 2) {
+        const letras = mezclar(ALFABETO.split("").filter((l) => l !== "Ñ"));
+        dia.slidex = { filas: letras.slice(0, SLIDEX_FILAS), columnas: letras.slice(SLIDEX_FILAS, SLIDEX_FILAS + SLIDEX_COLUMNAS) };
+    }
 
     const ayer = p.efectivos;
     const bajas = azar(2, numero === 1 ? 9 : 12);

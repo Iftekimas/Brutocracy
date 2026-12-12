@@ -96,6 +96,13 @@ El Día 1 es un tutorial: el comisario Vogt explica cada cosa la primera vez que
 
 Cada partida cambia: cifras, errores del parte, reportes, horas, clima, cortes de línea y lo que pasa con cada orden.
 
+## Tarjeta de cifrado (desde el Día 2)
+
+- Los teletipos de nuestras tropas (reportes del frente y la retirada) llegan cifrados en pares de letras, como la tarjeta Slidex del ejército británico.
+- Al abrir uno aparece la tarjeta: 10 filas × 5 columnas de palabras fijas. Las letras de filas y columnas (las "tiras del día") cambian cada día.
+- Cada par es fila + columna: toca en orden la casilla de cada par (o toca un hueco para corregirlo) y pulsa PROBAR. Cada error cuesta 20 minutos y marca en rojo los pares mal buscados; al tercer error el mensaje queda arruinado.
+- Descifrado y archivado en G2, mueve el mapa. Sin descifrar, G2 lo archiva pero el mapa no cambia. El diario cuenta cada teletipo descifrado o no.
+
 ## Día 2: censura de cartas
 
 Llegan cartas de soldados. Ábrelas y arrastra el rotulador a lo largo de una frase para tacharla. Se tacha: nombres de lugares, cifras de hombres, tanques, armas o bajas, y planes de movimiento. El resto se deja (si tachas de más, baja la moral). La tinta no se borra. Después archiva la carta en G1. Lo que dejes pasar sale en el correo y el enemigo lo lee.
