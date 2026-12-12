@@ -59,8 +59,9 @@ Después del diario del Día 5 aparece la **resolución del alto mando** con tu 
 ## Sonido y sin internet
 
 - Ambiente: lluvia, viento con niebla o nieve, artillería lejana (más seguida cada día) y una máquina de escribir en la otra sala. El botón del parlante, arriba a la derecha, lo silencia y se recuerda.
-- La sirena, el silbido con explosión (cerca y lejos) y la artillería son grabaciones fabricadas con `herramientas/componer_sonidos.py` en `assets/sonidos/`. Lo demás se genera con código.
-- Para cambiar un efecto por una grabación real: `python herramientas/preparar_sonidos.py archivo.wav clave inicio duracion` y agregar la clave a `SONIDOS_GRABADOS` en `src/sonido.js`. Claves que el juego ya usa si existen: sirena, bomba, bomba_lejana, artilleria, telefono, maquina, campana, paloma, papel, sello. Si un archivo no está, se usa el sonido hecho con código.
+- Grabaciones en `assets/sonidos/`, hechas con `herramientas/componer_sonidos.py`: sirena, bombas (silbido grabado de Freesound + explosión fabricada), artillería, y papel, sello y cerrojo de la caja fuerte (pack RPG Audio de Kenney). Los originales están en `fuentes/sonidos/` y los créditos en `CREDITOS.md`. Lo demás (teléfono, máquina de escribir, teletipo, palomas) todavía se genera con código.
+- Para agregar una grabación nueva: guardarla en `fuentes/sonidos/`, correr `python herramientas/preparar_sonidos.py fuentes/sonidos/archivo.wav clave inicio duracion` y agregar la clave a `SONIDOS_GRABADOS` en `src/sonido.js`. Claves que el juego ya usa si existen: sirena, bomba, bomba_lejana, artilleria, telefono, maquina, campana, paloma, papel_1 a papel_3, sello, cerrojo. Si un archivo no está, se usa el sonido hecho con código.
+- El sonido sigue aunque la ventana pierda el foco (por ejemplo, al escribir en otro panel); se detiene cuando la pestaña queda oculta.
 - `sw.js` guarda el juego en el teléfono: después de abrirlo una vez con internet, funciona sin conexión. Si agregas o quitas archivos, corre `python herramientas/actualizar_sw.py` para actualizar la lista.
 
 ## Pantallas anchas
@@ -123,6 +124,7 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `assets/fuentes/`: fuentes pixel Tiny5 y Silkscreen (licencia OFL, incluida).
 - `assets/musica/` y `assets/sonidos/`: música y efectos en OGG y MP3.
 - `herramientas/componer_musica.py`, `componer_sonidos.py` y `preparar_sonidos.py`: fabrican la música, los efectos y convierten grabaciones.
+- `fuentes/sonidos/`: grabaciones originales (no las carga el juego). `CREDITOS.md`: de dónde salió cada sonido.
 - `herramientas/limpiar_assets.py`: el script que convirtió las imágenes de Gemini en estos PNG.
 - `herramientas/actualizar_sw.py`: actualiza la lista de archivos que se guardan para jugar sin internet.
 

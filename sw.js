@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261212-1232";
+const CACHE = "brutocracy-20261212-1250";
 
 const ARCHIVOS = [
     "./",
@@ -92,6 +92,11 @@ const ARCHIVOS = [
     "assets/sonidos/artilleria.ogg",
     "assets/sonidos/bomba.ogg",
     "assets/sonidos/bomba_lejana.ogg",
+    "assets/sonidos/cerrojo.ogg",
+    "assets/sonidos/papel_1.ogg",
+    "assets/sonidos/papel_2.ogg",
+    "assets/sonidos/papel_3.ogg",
+    "assets/sonidos/sello.ogg",
     "assets/sonidos/sirena.ogg"
 ];
 

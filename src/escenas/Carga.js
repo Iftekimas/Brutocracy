@@ -40,6 +40,12 @@ class Carga extends Phaser.Scene {
 
     create() {
         this.sound.mute = !sonidoActivo();
+        this.sound.pauseOnBlur = false;
+        const contexto = this.sound.context;
+        if (contexto) {
+            this.game.events.on("hidden", () => contexto.suspend());
+            this.game.events.on("visible", () => contexto.resume());
+        }
         crearTexturasLados(this);
         Promise.all([
             document.fonts.load("8px Tiny5"),

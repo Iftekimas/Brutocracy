@@ -1,6 +1,6 @@
 const CLAVE_SONIDO = "brutocracy_sonido";
 
-const SONIDOS_GRABADOS = ["sirena", "bomba", "bomba_lejana", "artilleria"];
+const SONIDOS_GRABADOS = ["sirena", "bomba", "bomba_lejana", "artilleria", "papel_1", "papel_2", "papel_3", "sello", "cerrojo"];
 
 function sonidoActivo() {
     try {
@@ -267,7 +267,8 @@ class Sonido {
     }
 
     sello() {
-        if (this.muestra("sello", 0.7)) {
+        if (this.muestra("sello", 0.8)) {
+            this.tono(70, 0.14, "sine", 0.25);
             return;
         }
         this.ruido(0.09, 0.5, 700);
@@ -275,10 +276,18 @@ class Sonido {
     }
 
     papel() {
-        if (this.muestra("papel", 0.5, Phaser.Math.Between(-150, 150))) {
+        if (this.muestra("papel_" + Phaser.Math.Between(1, 3), 0.4, Phaser.Math.Between(-150, 150))) {
             return;
         }
         this.ruido(0.18, 0.12, 2500);
+    }
+
+    cerrojo() {
+        if (this.muestra("cerrojo", 0.6)) {
+            return;
+        }
+        this.tono(90, 0.25, "square", 0.06);
+        this.clic();
     }
 
     clic() {

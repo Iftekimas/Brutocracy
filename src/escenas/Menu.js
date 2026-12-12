@@ -56,7 +56,7 @@ class Menu extends Phaser.Scene {
             Musica.alternar(this);
             escribirMusica();
         });
-        Musica.tocar(this, "menu", 0.45);
+        Musica.tocar(this, "menu", 0.5);
 
         this.add.text(240, 256, "Días disponibles: " + DIAS_ESCRITOS, LETRA).setOrigin(0.5, 0).setColor("#6B5440");
         this.cameras.main.fadeIn(400, 0, 0, 0);

@@ -78,7 +78,7 @@ class Escritorio extends Phaser.Scene {
         this.programarDia();
         this.mostrarTitulo("DÍA " + this.dia.numero, CLIMAS[this.dia.clima].nombre);
         this.iniciarAmbiente();
-        Musica.tocar(this, "escritorio", 0.28, "tension");
+        Musica.tocar(this, "escritorio", 0.36, "tension");
         this.time.delayedCall(2500, () => this.tutorial.evento("inicio" + (this.dia.numero === 1 ? "" : this.dia.numero)));
     }
 
@@ -805,8 +805,7 @@ class Escritorio extends Phaser.Scene {
         doc.estado.archivado = "CAJA";
         doc.estado.minutoFin = this.minutos;
         this.quitarDeMesa(doc, 457, 238);
-        this.sonido.tono(90, 0.25, "square", 0.06);
-        this.sonido.clic();
+        this.sonido.cerrojo();
         this.aviso("Guardado en la caja fuerte", 360, 200);
     }
 

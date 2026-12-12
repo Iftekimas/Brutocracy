@@ -9,9 +9,11 @@ con el mismo nombre (con preparar_sonidos.py), el juego usará la grabación.
 import os
 import numpy as np
 from componer_musica import SR, azar, tiempo, pasa_bajos, pasa_banda, exportar_en
+from preparar_sonidos import cargar
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, "assets", "sonidos")
+SILBIDOS = os.path.join(RAIZ, "fuentes", "sonidos", "silbidos_craigsmith_479924.flac")
 
 
 def sala(x, segundos=1.6, mezcla=0.3, corte=3500):
@@ -75,8 +77,21 @@ def silbido(segundos=2.0, cerca=True):
     return x
 
 
+def silbido_grabado(fin, cerca=True):
+    x = cargar(SILBIDOS, fin - 2.0, 2.0)
+    x = pasa_banda(x, 350, 6000 if cerca else 3000)
+    n = len(x)
+    k = np.linspace(0, 1, n)
+    x = x * (0.2 + 0.8 * k ** 1.5) * np.clip(k / 0.12, 0, 1)
+    x = x / (np.max(np.abs(x)) + 1e-9) * (0.6 if cerca else 0.3)
+    return x[: int(2.0 * SR)]
+
+
 def bomba(cerca=True):
-    s = silbido(2.0, cerca)
+    if os.path.exists(SILBIDOS):
+        s = silbido_grabado(11.9 if cerca else 7.9, cerca)
+    else:
+        s = silbido(2.0, cerca)
     e = explosion(cerca, 4.5)
     x = np.concatenate([s, np.zeros(len(e))])
     x[len(s) - int(0.004 * SR): len(s) - int(0.004 * SR) + len(e)] += e * (1.0 if cerca else 0.6)
@@ -92,7 +107,7 @@ def artilleria():
     retraso = int(0.55 * SR)
     eco[retraso:] = pasa_bajos(e[:-retraso], 500) * 0.35
     x = e + eco
-    x = x + pasa_banda(x, 120, 700) * 2.5
+    x = x + pasa_banda(x, 120, 700) * 4 + pasa_banda(x, 600, 1800) * 1.5
     x = sala(x, 2.4, 0.6, 1800)
     return normalizar(estereo(x, np.roll(x, 40)), 0.8)
 
@@ -119,7 +134,17 @@ def sirena(segundos=8.0):
     return normalizar(estereo(*doble), 0.8)
 
 
+def kenney():
+    from preparar_sonidos import preparar
+    fuentes = os.path.join(RAIZ, "fuentes", "sonidos")
+    for numero, nombre in enumerate(["bookFlip2", "bookFlip3", "bookFlip1"], start=1):
+        preparar(os.path.join(fuentes, "kenney_" + nombre + ".ogg"), "papel_" + str(numero))
+    preparar(os.path.join(fuentes, "kenney_bookPlace3.ogg"), "sello")
+    preparar(os.path.join(fuentes, "kenney_metalLatch.ogg"), "cerrojo")
+
+
 if __name__ == "__main__":
+    kenney()
     exportar_en(SALIDA, "sirena", sirena())
     exportar_en(SALIDA, "bomba", bomba(True))
     exportar_en(SALIDA, "bomba_lejana", bomba(False))

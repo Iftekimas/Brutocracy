@@ -4,33 +4,50 @@ Uso (desde la carpeta del juego):
     python herramientas/preparar_sonidos.py <archivo> <clave> [inicio] [duracion]
 
 Ejemplo:
-    python herramientas/preparar_sonidos.py Sonidos/telefono.wav telefono 0.2 1.1
+    python herramientas/preparar_sonidos.py fuentes/sonidos/telefono.wav telefono 0.2 1.1
 
 Recorta desde <inicio> (segundos) durante <duracion>, quita el silencio del principio,
-pone un desvanecido corto al final, normaliza el volumen y guarda
+pone un desvanecido corto al final, normaliza el pico y guarda
 assets/sonidos/<clave>.ogg y .mp3. Después añade la clave a SONIDOS_GRABADOS en src/sonido.js.
 
 Claves que el juego ya sabe usar: sirena (en bucle), bomba, bomba_lejana (impacto a los 2 s),
-artilleria, telefono (un timbrazo de ~1 s), maquina, campana, paloma, papel, sello.
+artilleria, telefono (un timbrazo de ~1 s), maquina, campana, paloma, papel_1 a papel_3,
+sello, cerrojo.
 """
 import os
 import subprocess
 import sys
 
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from componer_musica import SR, exportar_en  # noqa: E402
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SALIDA = os.path.join(RAIZ, "assets", "sonidos")
+
+
+def cargar(archivo, inicio=0.0, duracion=None):
+    recorte = ["-ss", str(inicio)] + (["-t", str(duracion)] if duracion else [])
+    crudo = subprocess.run(["ffmpeg", "-loglevel", "error", *recorte, "-i", archivo, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+                           capture_output=True, check=True).stdout
+    return np.frombuffer(crudo, dtype=np.int16).astype(np.float32) / 32768
+
+
+def limpiar(x, umbral=0.02, desvanecido=0.08, pico=0.9):
+    x = x - np.mean(x)
+    fuerte = np.nonzero(np.abs(x) > umbral * np.max(np.abs(x)))[0]
+    if len(fuerte):
+        x = x[max(0, fuerte[0] - int(0.004 * SR)): fuerte[-1] + int(0.05 * SR)]
+    n = min(len(x), int(desvanecido * SR))
+    if n > 0:
+        x[-n:] *= np.linspace(1, 0, n)
+    return x / (np.max(np.abs(x)) + 1e-9) * pico
 
 
 def preparar(archivo, clave, inicio=0.0, duracion=None):
-    salida = os.path.join(RAIZ, "assets", "sonidos")
-    os.makedirs(salida, exist_ok=True)
-    recorte = ["-ss", str(inicio)] + (["-t", str(duracion)] if duracion else [])
-    filtros = "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-16:TP=-1.5:LRA=11"
-    if duracion:
-        filtros += ",afade=t=out:st=%.2f:d=0.15" % max(0.0, float(duracion) - 0.15)
-    for ext, codec in (("ogg", ["-c:a", "libvorbis", "-q:a", "4"]), ("mp3", ["-c:a", "libmp3lame", "-b:a", "128k"])):
-        destino = os.path.join(salida, clave + "." + ext)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *recorte, "-i", archivo, "-af", filtros, "-ar", "44100", *codec, destino], check=True)
-    print("Listo:", clave)
+    x = limpiar(cargar(archivo, inicio, duracion))
+    exportar_en(SALIDA, clave, np.stack([x, x], axis=1))
 
 
 if __name__ == "__main__":
