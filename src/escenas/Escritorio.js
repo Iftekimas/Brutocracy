@@ -53,6 +53,10 @@ class Escritorio extends Phaser.Scene {
         this.acelerado = false;
         this.palomas = this.partida.palomas === undefined ? 3 : this.partida.palomas;
         this.saturadoHasta = 0;
+        this.alerta = null;
+        this.pararSirena = null;
+        this.grieta = null;
+        this.relojMusica = 0;
 
         this.add.image(0, 0, "pared").setOrigin(0);
         this.add.image(0, 120, "escritorio").setOrigin(0);
@@ -74,6 +78,7 @@ class Escritorio extends Phaser.Scene {
         this.programarDia();
         this.mostrarTitulo("DÍA " + this.dia.numero, CLIMAS[this.dia.clima].nombre);
         this.iniciarAmbiente();
+        Musica.tocar(this, "escritorio", 0.28, "tension");
         this.time.delayedCall(2500, () => this.tutorial.evento("inicio" + (this.dia.numero === 1 ? "" : this.dia.numero)));
     }
 
@@ -96,7 +101,13 @@ class Escritorio extends Phaser.Scene {
         };
         this.time.delayedCall(Phaser.Math.Between(6000, 15000), artilleria);
         this.time.delayedCall(Phaser.Math.Between(8000, 20000), maquina);
-        this.events.once("shutdown", () => this.sonido.detenerAmbiente());
+        this.events.once("shutdown", () => {
+            this.sonido.detenerAmbiente();
+            if (this.pararSirena) {
+                this.pararSirena();
+                this.pararSirena = null;
+            }
+        });
     }
 
     crearLados() {
@@ -157,7 +168,7 @@ class Escritorio extends Phaser.Scene {
 
     crearPared() {
         this.add.image(14, 16, "ranura_correo").setOrigin(0);
-        this.add.image(60, 14, "emblema").setOrigin(0);
+        this.emblema = this.add.image(84, 18, "emblema").setOrigin(0.5, 0.08);
         this.add.image(122, 22, "cartel_clima").setOrigin(0);
         this.add.image(140, 38, CLIMAS[this.dia.clima].icono).setBlendMode(Phaser.BlendModes.ADD);
         this.add.image(312, 16, "reloj").setOrigin(0);
@@ -263,7 +274,7 @@ class Escritorio extends Phaser.Scene {
         libro.on("pointerup", () => this.abrirLibro());
         const disco = this.add.image(42, 230, "disco_cifrado").setOrigin(0).setInteractive({ useHandCursor: true });
         disco.on("pointerup", () => this.mostrarNota("Abre un mensaje interceptado para usar el disco", 6, 214));
-        this.add.image(102, 122, "lampara").setOrigin(0).setDepth(50);
+        this.lampara = this.add.image(102, 122, "lampara").setOrigin(0).setDepth(50);
         this.add.image(100, 206, "maquina_escribir").setOrigin(0);
         this.add.image(436, 214, "caja_fuerte").setOrigin(0);
         this.add.image(342, 222, "portasellos").setOrigin(0);
@@ -348,6 +359,7 @@ class Escritorio extends Phaser.Scene {
         textura.refresh();
 
         const luz = this.add.image(150, 160, "luz").setBlendMode(Phaser.BlendModes.ADD).setDepth(60);
+        this.luzLampara = luz;
         this.time.addEvent({
             delay: 700,
             loop: true,
@@ -437,7 +449,15 @@ class Escritorio extends Phaser.Scene {
         if (this.terminado || this.tutorial.abierto) {
             return;
         }
-        this.acelerado = !this.hayPendientes();
+        if (this.alerta) {
+            this.avanzarAlerta(delta);
+        }
+        this.relojMusica += delta;
+        if (this.relojMusica > 1000) {
+            this.relojMusica = 0;
+            Musica.tension(this.nivelTension());
+        }
+        this.acelerado = !this.alerta && !this.hayPendientes();
         if (this.acelerado && this.minutos > 420) {
             this.tutorial.evento("rapido");
         }
@@ -797,49 +817,291 @@ class Escritorio extends Phaser.Scene {
         this.aviso("El comisario revisa tu mesa: -30 min", 120, 112);
     }
 
+    nivelTension() {
+        if (this.alerta) {
+            return 1;
+        }
+        let nivel = this.llamada.sonando ? 0.5 : 0;
+        for (const doc of this.documentos) {
+            if (doc.precedencia === "FLASH" && doc.sprite && doc.sprite.active && !doc.estado.archivado && !doc.estado.despacho) {
+                nivel = Math.max(nivel, 0.8);
+            }
+        }
+        const o = this.dia.orden;
+        if (o.limite && !this.mundo.orden && this.minutos > o.limite - 60) {
+            const orden = this.documentos.find((d) => d.tipo === "orden");
+            if (!orden || !orden.estado.despacho) {
+                nivel = 1;
+            }
+        }
+        return nivel;
+    }
+
     bombardeo() {
-        const avisado = this.mundo.bombardeoAvisado === true;
+        if (this.alerta || this.mundo.bombardeo) {
+            return;
+        }
         this.mundo.bombardeo = true;
-        this.sonido.sirena();
-        this.aviso("¡Bombardeo!", 200, 110);
-        for (let i = 0; i < 6; i++) {
-            this.time.delayedCall(400 + i * 650 + Phaser.Math.Between(0, 200), () => {
-                this.cameras.main.shake(380, avisado ? 0.006 : 0.012);
-                this.sonido.canonazo(true);
+        if (this.vista) {
+            this.cerrarDocumento();
+        }
+        this.pararSirena = this.sonido.sirenaAerea();
+        Musica.tension(1);
+        const oscuridad = this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x05070c).setOrigin(0).setDepth(2400).setAlpha(0);
+        this.tweens.add({ targets: oscuridad, alpha: 0.2, duration: 1500 });
+        const fondo = this.add.rectangle(262, 104, 216, 32, 0x1a1614, 0.92).setStrokeStyle(1, 0xc23b22).setDepth(4000);
+        const titulo = this.add.text(262, 96, "¡ALERTA AÉREA!", LETRA_TITULO).setOrigin(0.5).setScale(2).setColor("#C23B22").setDepth(4001);
+        const aviso = this.add.text(262, 110, "Apaga la lámpara antes de que lleguen", LETRA).setOrigin(0.5).setColor("#F2D27A").setDepth(4001);
+        const barra = this.add.rectangle(156, 118, 212, 2, 0xc23b22).setOrigin(0, 0.5).setDepth(4001);
+        this.tweens.add({ targets: titulo, alpha: 0.35, duration: 380, yoyo: true, repeat: -1 });
+        const marco = this.add.rectangle(100, 120, 44, 44).setOrigin(0).setStrokeStyle(1, 0xf2d27a).setDepth(2601);
+        this.tweens.add({ targets: marco, alpha: 0.15, duration: 300, yoyo: true, repeat: -1 });
+        const zona = this.add.zone(100, 120, 44, 44).setOrigin(0).setDepth(2602).setInteractive({ useHandCursor: true });
+        zona.on("pointerup", () => this.apagarLuzMesa());
+        this.alerta = {
+            fase: "aviso",
+            total: 9000,
+            restante: 9000,
+            apagada: false,
+            revuelto: false,
+            quemados: [],
+            oscuridad: oscuridad,
+            fondo: fondo,
+            titulo: titulo,
+            aviso: aviso,
+            barra: barra,
+            marco: marco,
+            zona: zona
+        };
+        this.tutorial.evento("alerta");
+    }
+
+    avanzarAlerta(delta) {
+        const a = this.alerta;
+        if (a.fase !== "aviso") {
+            return;
+        }
+        a.restante -= delta;
+        a.barra.width = 212 * Math.max(0, a.restante) / a.total;
+        if (a.restante <= 0) {
+            this.empezarImpactos();
+        }
+    }
+
+    apagarLuzMesa() {
+        const a = this.alerta;
+        if (!a || a.apagada || a.fase !== "aviso") {
+            return;
+        }
+        a.apagada = true;
+        this.sonido.clic();
+        this.sonido.tono(70, 0.08, "square", 0.08);
+        this.lampara.setTint(0x4a4a4a);
+        this.luzLampara.setVisible(false);
+        this.tweens.add({ targets: a.oscuridad, alpha: 0.62, duration: 200 });
+        a.aviso.setText("Luz apagada. ¡Todos al refugio!");
+        a.marco.destroy();
+        a.zona.destroy();
+        a.restante = Math.min(a.restante, 2500);
+    }
+
+    empezarImpactos() {
+        const a = this.alerta;
+        a.fase = "impactos";
+        if (a.marco.active) {
+            a.marco.destroy();
+        }
+        if (a.zona.active) {
+            a.zona.destroy();
+        }
+        if (!a.apagada) {
+            a.aviso.setText("¡La luz delata el cuartel!");
+        }
+        this.tweens.add({ targets: [a.fondo, a.titulo, a.aviso, a.barra], alpha: 0, delay: 1400, duration: 500 });
+        if (this.pararSirena) {
+            this.pararSirena();
+            this.pararSirena = null;
+        }
+        Musica.callar(true, 1500);
+        const ligero = !!this.dia.bombardeo.ligero;
+        const cantidad = ligero ? (a.apagada ? 2 : 4) : (a.apagada ? 4 : 7);
+        const probabilidadCerca = a.apagada ? 0.2 : 0.75;
+        let momento = 700;
+        let ultimo = 0;
+        for (let i = 0; i < cantidad; i++) {
+            const cerca = (i === 1 && !a.apagada) || Math.random() < probabilidadCerca;
+            this.time.delayedCall(momento, () => this.sonido.bomba(cerca));
+            this.time.delayedCall(momento + 2000, () => this.impacto(cerca));
+            ultimo = momento + 2000;
+            momento += Phaser.Math.Between(900, 1700);
+        }
+        this.time.delayedCall(ultimo + 2800, () => this.finBombardeo());
+    }
+
+    impacto(cerca) {
+        const a = this.alerta;
+        this.cameras.main.shake(cerca ? 650 : 350, cerca ? 0.02 : 0.006);
+        this.destello(cerca ? 0.6 : 0.16);
+        this.polvo(cerca ? 30 : 8);
+        if (!cerca) {
+            return;
+        }
+        if (!this.grieta) {
+            this.crearGrieta();
+        }
+        const avisado = this.mundo.bombardeoAvisado === true;
+        if (!avisado && !a.revuelto) {
+            a.revuelto = true;
+            this.revolverMesa();
+        } else if (!avisado && !a.apagada && a.quemados.length < 2) {
+            this.quemarPapel();
+        }
+    }
+
+    destello(fuerza) {
+        const luz = this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0xfff2d0, fuerza).setOrigin(0).setDepth(2500);
+        this.tweens.add({ targets: luz, alpha: 0, duration: 260, ease: "Quad.Out", onComplete: () => luz.destroy() });
+    }
+
+    polvo(cantidad) {
+        const colores = [0xc2b280, 0x8c7a5b, 0xe8dcb5];
+        for (let i = 0; i < cantidad; i++) {
+            const x = Phaser.Math.Between(-this.margen, 480 + this.margen);
+            const mota = this.add.rectangle(x, Phaser.Math.Between(-4, 24), Phaser.Math.Between(1, 2), 1, colores[i % 3], 0.9).setDepth(2450);
+            this.tweens.add({
+                targets: mota,
+                y: "+=" + Phaser.Math.Between(60, 220),
+                x: "+=" + Phaser.Math.Between(-10, 10),
+                alpha: 0,
+                duration: Phaser.Math.Between(1200, 2800),
+                ease: "Quad.In",
+                onComplete: () => mota.destroy()
             });
         }
-        const oscuridad = this.add.rectangle(-MARGEN_MAXIMO, 0, ANCHO_MAXIMO, 270, 0x000000, 0).setOrigin(0).setDepth(2400);
-        this.tweens.add({ targets: oscuridad, alpha: { from: 0.55, to: 0.3 }, duration: 160, yoyo: true, repeat: 10 });
-        this.programar(this.minutos + 60, () => {
-            this.tweens.add({ targets: oscuridad, alpha: 0, duration: 600, onComplete: () => oscuridad.destroy() });
-        });
-        if (!avisado) {
-            if (this.vista) {
-                this.cerrarDocumento();
+    }
+
+    crearGrieta() {
+        const g = this.add.graphics().setDepth(3);
+        const puntos = [[172, 0]];
+        let x = 172;
+        for (let y = 9; y <= 104; y += Phaser.Math.Between(7, 12)) {
+            x = Phaser.Math.Clamp(x + Phaser.Math.Between(-4, 4), 162, 178);
+            puntos.push([x, y]);
+        }
+        const trazar = (lista, color, dx) => {
+            g.lineStyle(1, color, 1);
+            g.beginPath();
+            g.moveTo(lista[0][0] + dx, lista[0][1]);
+            for (const p of lista.slice(1)) {
+                g.lineTo(p[0] + dx, p[1]);
             }
-            for (const doc of this.documentos) {
-                if (doc.sprite && doc.sprite.active && !doc.estado.archivado && !doc.estado.despacho) {
-                    this.tweens.add({
-                        targets: doc.sprite,
-                        x: Phaser.Math.Between(20 - this.margen, 460 + this.margen),
-                        y: Phaser.Math.Between(140, 255),
-                        duration: 500,
-                        ease: "Cubic.Out",
-                        onUpdate: () => this.moverMarcas(doc)
-                    });
-                }
-            }
-            if (!this.lineaCortada && !this.lineaProtegida) {
-                this.cortarLinea();
-                this.programar(this.minutos + 90, () => this.restaurarLinea());
-            }
-            if (this.palomas > 0 && Math.random() < 0.5) {
-                this.palomas--;
-                this.escribirPalomas();
-                this.mundo.palomaBombardeo = true;
+            g.strokePath();
+        };
+        trazar(puntos, 0x6b5440, 1);
+        trazar(puntos, 0x120e0c, 0);
+        for (const i of [2, 5]) {
+            if (puntos[i]) {
+                const rama = [puntos[i], [puntos[i][0] + Phaser.Math.Between(-7, 7), puntos[i][1] + 6], [puntos[i][0] + Phaser.Math.Between(-9, 9), puntos[i][1] + 13]];
+                rama[1][0] = Phaser.Math.Clamp(rama[1][0], 160, 179);
+                rama[2][0] = Phaser.Math.Clamp(rama[2][0], 160, 179);
+                trazar(rama, 0x120e0c, 0);
             }
         }
-        this.time.delayedCall(4800, () => this.tutorial.evento("bombardeo"));
+        this.grieta = g;
+        this.tweens.add({ targets: this.emblema, angle: Phaser.Math.RND.pick([-8, 7]), duration: 700, ease: "Bounce.Out" });
+    }
+
+    revolverMesa() {
+        for (const doc of this.documentos) {
+            if (doc.sprite && doc.sprite.active && !doc.estado.archivado && !doc.estado.despacho) {
+                this.tweens.add({
+                    targets: doc.sprite,
+                    x: Phaser.Math.Between(20 - this.margen, 460 + this.margen),
+                    y: Phaser.Math.Between(140, 255),
+                    duration: 500,
+                    ease: "Cubic.Out",
+                    onUpdate: () => this.moverMarcas(doc)
+                });
+            }
+        }
+    }
+
+    quemarPapel() {
+        const candidatos = this.documentos.filter((d) => d.sprite && d.sprite.active && !d.estado.archivado && !d.estado.despacho && d.puntua && !d.despachable && d.tipo !== "carpeta");
+        if (candidatos.length === 0) {
+            return;
+        }
+        const doc = Phaser.Utils.Array.GetRandom(candidatos);
+        const s = doc.sprite;
+        doc.estado.quemado = true;
+        doc.estado.archivado = "QUEMADO";
+        doc.estado.minutoFin = this.minutos;
+        this.alerta.quemados.push(doc.nombre);
+        s.disableInteractive();
+        const caja = s.getBounds();
+        s.setTint(0xd9a441);
+        this.time.delayedCall(350, () => s.active && s.setTint(0x8a4a20));
+        this.time.delayedCall(750, () => s.active && s.setTint(0x3a2a20));
+        for (let i = 0; i < 22; i++) {
+            this.time.delayedCall(i * 55, () => {
+                const fuego = i % 3 === 2;
+                const x = Phaser.Math.Between(Math.round(caja.left), Math.round(caja.right));
+                const y = Phaser.Math.Between(Math.round(caja.top + 4), Math.round(caja.bottom));
+                const llama = this.add.rectangle(x, y, fuego ? 2 : 1, fuego ? 3 : 2, fuego ? 0x5a5048 : Phaser.Math.RND.pick([0xd9a441, 0xc23b22, 0xf2d27a]), 0.95).setDepth(2460);
+                this.tweens.add({ targets: llama, y: "-=" + Phaser.Math.Between(10, 30), alpha: 0, duration: fuego ? 1400 : 600, onComplete: () => llama.destroy() });
+            });
+        }
+        this.time.delayedCall(1100, () => this.quitarDeMesa(doc, caja.centerX, caja.centerY - 6));
+        this.aviso("¡Se quema: " + doc.nombre + "!", Phaser.Math.Clamp(caja.centerX - 40, 20, 380), Math.max(120, caja.top - 14));
+    }
+
+    finBombardeo() {
+        const a = this.alerta;
+        const b = this.dia.bombardeo;
+        const avisado = this.mundo.bombardeoAvisado === true;
+        let bajas = a.apagada ? Phaser.Math.Between(1, 3) : Phaser.Math.Between(5, 10);
+        if (b.ligero) {
+            bajas = Math.ceil(bajas / 2);
+        }
+        this.mundo.bajasBombardeo = (this.mundo.bajasBombardeo || 0) + bajas;
+        this.mundo.lamparaApagada = a.apagada;
+        this.mundo.quemados = a.quemados;
+        this.mundo.mesaRevuelta = a.revuelto;
+
+        let linea = false;
+        if (!b.ligero && !(a.apagada && avisado) && !this.lineaCortada && !this.lineaProtegida) {
+            linea = true;
+            const duracion = Phaser.Math.Between(90, 120);
+            this.mundo.lineaBombardeo = duracion;
+            this.cortarLinea();
+            this.programar(this.minutos + duracion, () => this.restaurarLinea());
+        }
+        if (!a.apagada && this.palomas > 0 && Math.random() < 0.5) {
+            this.palomas--;
+            this.escribirPalomas();
+            this.mundo.palomaBombardeo = true;
+            this.aviso("Murió una paloma", 400, 112);
+        }
+
+        const refugio = a.apagada ? 20 : 40;
+        this.minutos += refugio;
+        this.aviso("Refugio: -" + refugio + " min", 262, 96);
+        for (const o of [a.fondo, a.titulo, a.aviso, a.barra]) {
+            o.destroy();
+        }
+        this.tweens.add({ targets: a.oscuridad, alpha: 0, duration: 1500, onComplete: () => a.oscuridad.destroy() });
+        this.lampara.clearTint();
+        this.luzLampara.setVisible(true);
+        this.alerta = null;
+        Musica.callar(false, 3000);
+        Musica.tension(0);
+
+        const datos = { hora: textoHora(b.hora), bajas: bajas, apagada: a.apagada, quemados: a.quemados, linea: linea };
+        this.programar(this.minutos + 10, () => this.llegaPorRanura(this.fabrica.parteDanos(datos), true));
+        this.time.delayedCall(1500, () => {
+            this.tutorial.evento("bombardeo");
+            this.tutorial.mostrarSiguiente();
+        });
     }
 
     pedirFirmaVogt(doc) {
@@ -1135,7 +1397,7 @@ class Escritorio extends Phaser.Scene {
         }
         this.lineaCortada = true;
         this.sinLinea.setVisible(true);
-        this.sonido.sirena();
+        this.sonido.alarma();
         this.cameras.main.shake(300, 0.004);
         this.aviso("¡Línea cortada!", 330, 112);
         this.tutorial.evento("linea");
@@ -1945,7 +2207,9 @@ class Escritorio extends Phaser.Scene {
                 resultado = "tarde";
             }
         }
-        p.efectivos = this.dia.parte.real;
+        const bajas = this.mundo.bajasBombardeo || 0;
+        p.efectivos = this.dia.parte.real - bajas;
+        p.bajasBombardeo = (p.bajasBombardeo || 0) + bajas;
         p.reserva = this.dia.reserva - (this.mundo.combustible === true ? this.dia.bidones : 0);
         p.enemigo = { lugar: this.mundo.enemigoReal || this.dia.lugar2, tanques: this.dia.tanques2 + (this.dia.refuerzos || 0) };
         p.ordenAyer = {
@@ -1965,7 +2229,7 @@ class Escritorio extends Phaser.Scene {
         p.secretosMalAyer = resumen.secretosMal;
         p.ordenesFallidas = (p.ordenesFallidas || 0) + (resultado === "cumplida" ? 0 : 1);
         p.abusosFlash = (p.abusosFlash || 0) + (this.mundo.abusoFlash ? 1 : 0);
-        p.historial.push({ dia: this.dia.numero, bien: resumen.bien, total: resumen.total, orden: resultado, fugas: resumen.fugas, secretos: resumen.secretosMal });
+        p.historial.push({ dia: this.dia.numero, bien: resumen.bien, total: resumen.total, orden: resultado, fugas: resumen.fugas, secretos: resumen.secretosMal, bajas: bajas });
         p.dia += 1;
         return p;
     }
@@ -1994,6 +2258,10 @@ class Escritorio extends Phaser.Scene {
                 continue;
             }
             const nombre = doc.nombre;
+            if (doc.estado.quemado) {
+                marcar(false, nombre + ": ardió en el bombardeo.");
+                continue;
+            }
             if (doc.tipo === "carpeta") {
                 const c = doc.carpeta;
                 const e = doc.estado;
@@ -2168,7 +2436,19 @@ class Escritorio extends Phaser.Scene {
             consecuencias.push("El comisario te interrogó 30 minutos por el secreto de ayer.");
         }
         if (this.mundo.bombardeo) {
-            consecuencias.push(this.mundo.bombardeoAvisado ? "Te avisaron del bombardeo: los papeles estaban a salvo." : "El bombardeo revolvió tu mesa y cortó la línea.");
+            const bajas = this.mundo.bajasBombardeo || 0;
+            consecuencias.push((this.mundo.lamparaApagada ? "Apagaste la luz a tiempo: las bombas cayeron lejos. " : "El cuartel seguía iluminado: las bombas cayeron encima. ") + bajas + (bajas === 1 ? " baja." : " bajas."));
+            if (this.mundo.bombardeoAvisado) {
+                consecuencias.push("Te avisaron del bombardeo: los papeles estaban en el refugio.");
+            } else if (this.mundo.mesaRevuelta) {
+                consecuencias.push("Nadie te avisó del bombardeo: tu mesa quedó revuelta.");
+            }
+            if (this.mundo.quemados && this.mundo.quemados.length > 0) {
+                consecuencias.push("Ardieron en el bombardeo: " + this.mundo.quemados.join(", ") + ".");
+            }
+            if (this.mundo.lineaBombardeo) {
+                consecuencias.push("Las bombas cortaron la línea " + this.mundo.lineaBombardeo + " minutos.");
+            }
         }
         if (this.mundo.palomaBombardeo) {
             consecuencias.push("Una paloma murió en el bombardeo.");

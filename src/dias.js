@@ -228,6 +228,15 @@ function prepararDia4(dia, p) {
         efecto: "espia",
         plano: sinAcentos("Nuestro agente llevara una carpeta para " + falsa.destinatario.split(". ")[1])
     });
+    const forzado = new URLSearchParams(location.search).has("bombardeo");
+    if (forzado || Math.random() < 0.5) {
+        dia.bombardeo = { hora: azar(700, 860), ligero: true };
+        dia.interceptados.push({
+            hora: dia.bombardeo.hora - azar(100, 160),
+            efecto: "bombardeo",
+            plano: sinAcentos("Bombardearemos su cuartel a las " + Math.floor(dia.bombardeo.hora / 60))
+        });
+    }
 }
 
 function prepararDia5(dia, p) {

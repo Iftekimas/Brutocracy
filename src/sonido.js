@@ -1,5 +1,7 @@
 const CLAVE_SONIDO = "brutocracy_sonido";
 
+const SONIDOS_GRABADOS = ["sirena", "bomba", "bomba_lejana", "artilleria"];
+
 function sonidoActivo() {
     try {
         return localStorage.getItem(CLAVE_SONIDO) !== "no";
@@ -18,6 +20,8 @@ function guardarSonido(activo) {
 
 class Sonido {
     constructor(escena) {
+        this.escena = escena;
+        escena.sound.mute = !sonidoActivo();
         this.ctx = escena.sound.context || null;
         this.salida = null;
         this.fuentes = [];
@@ -34,9 +38,110 @@ class Sonido {
 
     activar(activo) {
         guardarSonido(activo);
+        this.escena.sound.mute = !activo;
         if (this.salida) {
             this.salida.gain.value = activo ? 1 : 0;
         }
+    }
+
+    muestra(clave, volumen, ajuste, enBucle) {
+        const llave = "sfx_" + clave;
+        if (!this.escena.cache.audio.exists(llave)) {
+            return null;
+        }
+        const sonido = this.escena.sound.add(llave, { volume: volumen, detune: ajuste || 0, loop: !!enBucle });
+        sonido.once("complete", () => sonido.destroy());
+        sonido.play();
+        return sonido;
+    }
+
+    sirenaAerea() {
+        const grabada = this.muestra("sirena", 0, 0, true);
+        if (grabada) {
+            fundirSonido(grabada, 0.5, 1800);
+            return () => {
+                const comienzo = performance.now();
+                const bajar = () => {
+                    if (grabada.pendingRemove) {
+                        return;
+                    }
+                    const k = Math.min(1, (performance.now() - comienzo) / 2500);
+                    grabada.setDetune(-1500 * k * k);
+                    grabada.setVolume(0.5 * (1 - k));
+                    if (k < 1) {
+                        setTimeout(bajar, 30);
+                    } else {
+                        grabada.destroy();
+                    }
+                };
+                grabada.fundido = null;
+                bajar();
+            };
+        }
+        if (!this.listo()) {
+            return () => {};
+        }
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const profundidad = this.ctx.createGain();
+        const filtro = this.ctx.createBiquadFilter();
+        const ganancia = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(150, t);
+        osc.frequency.linearRampToValueAtTime(400, t + 2.5);
+        lfo.frequency.value = 0.25;
+        profundidad.gain.setValueAtTime(0, t);
+        profundidad.gain.linearRampToValueAtTime(110, t + 3);
+        filtro.type = "lowpass";
+        filtro.frequency.value = 1500;
+        ganancia.gain.setValueAtTime(0.0001, t);
+        ganancia.gain.exponentialRampToValueAtTime(0.05, t + 2);
+        lfo.connect(profundidad).connect(osc.frequency);
+        osc.connect(filtro).connect(ganancia).connect(this.salida);
+        osc.start(t);
+        lfo.start(t);
+        return () => {
+            const ahora = this.ctx.currentTime;
+            osc.frequency.cancelScheduledValues(ahora);
+            osc.frequency.setValueAtTime(osc.frequency.value, ahora);
+            osc.frequency.linearRampToValueAtTime(90, ahora + 2.5);
+            ganancia.gain.cancelScheduledValues(ahora);
+            ganancia.gain.setValueAtTime(ganancia.gain.value, ahora);
+            ganancia.gain.exponentialRampToValueAtTime(0.0001, ahora + 2.5);
+            osc.stop(ahora + 2.6);
+            lfo.stop(ahora + 2.6);
+        };
+    }
+
+    bomba(cerca) {
+        if (this.muestra(cerca ? "bomba" : "bomba_lejana", cerca ? 0.9 : 0.7)) {
+            return;
+        }
+        if (!this.listo()) {
+            return;
+        }
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const ganancia = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1700, t);
+        osc.frequency.exponentialRampToValueAtTime(420, t + 2);
+        ganancia.gain.setValueAtTime(0.004, t);
+        ganancia.gain.exponentialRampToValueAtTime(cerca ? 0.05 : 0.02, t + 1.95);
+        ganancia.gain.linearRampToValueAtTime(0, t + 2);
+        osc.connect(ganancia).connect(this.salida);
+        osc.start(t);
+        osc.stop(t + 2.01);
+        const fuerza = cerca ? 0.45 : 0.2;
+        this.ruido(1.6, fuerza, cerca ? 600 : 160, 2);
+        this.tono(45, 1.3, "sine", fuerza, 2);
+        this.ruido(0.9, fuerza * 0.4, 90, 2.3);
+    }
+
+    alarma() {
+        this.tono(220, 0.6, "sawtooth", 0.03);
+        this.tono(180, 0.6, "sawtooth", 0.03, 0.6);
     }
 
     bucleDeRuido(segundos) {
@@ -77,6 +182,9 @@ class Sonido {
     }
 
     canonazo(cerca) {
+        if (this.muestra("artilleria", cerca ? 0.75 : 0.4, Phaser.Math.Between(-300, 150))) {
+            return;
+        }
         const fuerza = cerca ? 0.35 : 0.18;
         this.ruido(1.1, fuerza, 140);
         this.tono(48, 1.0, "sine", fuerza);
@@ -84,6 +192,9 @@ class Sonido {
     }
 
     tecleo() {
+        if (this.muestra("maquina", 0.22, Phaser.Math.Between(-100, 100))) {
+            return;
+        }
         const golpes = 6 + Math.floor(Math.random() * 10);
         let t = 0;
         for (let i = 0; i < golpes; i++) {
@@ -156,11 +267,17 @@ class Sonido {
     }
 
     sello() {
+        if (this.muestra("sello", 0.7)) {
+            return;
+        }
         this.ruido(0.09, 0.5, 700);
         this.tono(80, 0.12, "sine", 0.35);
     }
 
     papel() {
+        if (this.muestra("papel", 0.5, Phaser.Math.Between(-150, 150))) {
+            return;
+        }
         this.ruido(0.18, 0.12, 2500);
     }
 
@@ -169,12 +286,25 @@ class Sonido {
     }
 
     timbre() {
+        if (this.muestra("telefono", 0.45)) {
+            return;
+        }
         for (let i = 0; i < 8; i++) {
             this.tono(i % 2 === 0 ? 440 : 480, 0.05, "square", 0.04, i * 0.05);
         }
     }
 
     teletipo(segundos) {
+        const grabado = this.muestra("maquina", 0.3, 350);
+        if (grabado) {
+            setTimeout(() => {
+                if (!grabado.pendingRemove) {
+                    grabado.destroy();
+                    this.muestra("campana", 0.3);
+                }
+            }, segundos * 1000);
+            return;
+        }
         const golpes = Math.floor(segundos / 0.07);
         for (let i = 0; i < golpes; i++) {
             this.ruido(0.025, 0.15, 3500, i * 0.07 + Math.random() * 0.02);
@@ -182,13 +312,12 @@ class Sonido {
     }
 
     aleteo() {
+        if (this.muestra("paloma", 0.5)) {
+            return;
+        }
         for (let i = 0; i < 6; i++) {
             this.ruido(0.05, 0.12, 900, i * 0.09);
         }
     }
 
-    sirena() {
-        this.tono(220, 0.6, "sawtooth", 0.03);
-        this.tono(180, 0.6, "sawtooth", 0.03, 0.6);
-    }
 }

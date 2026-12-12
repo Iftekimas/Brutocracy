@@ -26,6 +26,7 @@ function nuevaPartida() {
         secretosMalAyer: 0,
         ordenesFallidas: 0,
         abusosFlash: 0,
+        bajasBombardeo: 0,
         historial: []
     };
 }

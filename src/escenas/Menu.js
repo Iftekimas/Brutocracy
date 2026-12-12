@@ -49,6 +49,15 @@ class Menu extends Phaser.Scene {
             escribir();
         });
 
+        const musica = this.add.text(240, y + 14, "", LETRA).setOrigin(0.5, 0).setColor("#C2B280").setInteractive({ useHandCursor: true });
+        const escribirMusica = () => musica.setText("Música: " + (musicaActiva() ? "SÍ" : "NO") + " (cambiar)");
+        escribirMusica();
+        musica.on("pointerup", () => {
+            Musica.alternar(this);
+            escribirMusica();
+        });
+        Musica.tocar(this, "menu", 0.45);
+
         this.add.text(240, 256, "Días disponibles: " + DIAS_ESCRITOS, LETRA).setOrigin(0.5, 0).setColor("#6B5440");
         this.cameras.main.fadeIn(400, 0, 0, 0);
     }

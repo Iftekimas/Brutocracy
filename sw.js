@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261211-1714";
+const CACHE = "brutocracy-20261212-1232";
 
 const ARCHIVOS = [
     "./",
@@ -14,6 +14,7 @@ const ARCHIVOS = [
     "src/escenas/Final.js",
     "src/escenas/Menu.js",
     "src/main.js",
+    "src/musica.js",
     "src/pantalla.js",
     "src/partida.js",
     "src/sonido.js",
@@ -80,7 +81,18 @@ const ARCHIVOS = [
     "assets/img/tira_flash_mesa.png",
     "assets/img/tira_teletipo.png",
     "assets/img/tira_teletipo_mesa.png",
-    "assets/img/tubo_mensaje.png"
+    "assets/img/tubo_mensaje.png",
+    "assets/musica/diario.ogg",
+    "assets/musica/escritorio.ogg",
+    "assets/musica/final_amonestacion.ogg",
+    "assets/musica/final_ascenso.ogg",
+    "assets/musica/final_castigo.ogg",
+    "assets/musica/menu.ogg",
+    "assets/musica/tension.ogg",
+    "assets/sonidos/artilleria.ogg",
+    "assets/sonidos/bomba.ogg",
+    "assets/sonidos/bomba_lejana.ogg",
+    "assets/sonidos/sirena.ogg"
 ];
 
 self.addEventListener("install", (evento) => {

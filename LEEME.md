@@ -25,20 +25,42 @@ La demo tiene 5 días y un final: al terminar el Día 5, el alto mando revisa tu
 - Si todo coincide: sello APROBADO y arrástrala a la **caja fuerte** (esquina inferior derecha). Si algo falla: DENEGADO y a G2.
 - Un secreto sobre la mesa al final del día, una carpeta buena fuera de la caja o una falsa guardada como buena cuentan como secreto mal guardado: al día siguiente el comisario te interroga 30 minutos.
 - Un mensaje interceptado avisa a nombre de quién llega la carpeta falsa.
+- La mitad de las veces hay un **bombardeo ligero** (ver abajo): menos bombas, menos bajas y no corta la línea.
 
 ## Día 5: firma del comisario y bombardeo
 
 - Toda orden necesita la **segunda firma de Vogt**. Sella y firma la orden, ábrela y pulsa PEDIR FIRMA VOGT: se la lleva y la devuelve entre 20 y 40 minutos después. Sin su firma, la tropa la rechaza.
 - La orden del día es FLASH: defender un lugar antes de la hora del ataque, así que el tiempo de Vogt cuenta.
-- A media jornada hay un **bombardeo**: sirena, temblores, la luz baja, los papeles se revuelven por la mesa, se corta la línea y puede morir una paloma. Si descifraste el aviso a tiempo, los papeles están a salvo.
+- A media jornada hay un **bombardeo** (ver abajo).
+
+## Bombardeos
+
+1. **Alerta aérea.** Suena la sirena, aparece el aviso y la lámpara de la mesa parpadea con un marco. Tienes unos 9 segundos para **tocar la lámpara** y apagar la luz. El reloj no corre mientras habla el comisario.
+2. **Impactos.** Silbido de cada bomba, explosión, destello, temblor y polvo que cae del techo. Al primer impacto cercano se raja la pared y el emblema queda torcido para el resto del día.
+3. **Daños.**
+   - Con la luz apagada: 4 bombas, casi todas lejos, 1 a 3 bajas y 20 minutos en el refugio.
+   - Con la luz encendida: 7 bombas, casi todas encima, 5 a 10 bajas, 40 minutos en el refugio. Si nadie te avisó, se queman 1 o 2 papeles de la mesa (cuentan como error) y puede morir una paloma.
+   - Si nadie te avisó (no descifraste el mensaje interceptado), los papeles se revuelven por la mesa. Si te avisaron, estaban en el refugio.
+   - La línea queda cortada 90 a 120 minutos, salvo que tuvieras el aviso y apagaras la luz.
+4. Poco después llega el **parte de daños** (INMEDIATO, va a G1) con las bajas y lo que se perdió.
+
+Las bajas se restan de los efectivos del día siguiente, salen en el diario y cuentan en la resolución final (un punto menos por baja).
 
 ## Final
 
-Después del diario del Día 5 aparece la **resolución del alto mando** con tu hoja de servicio: aciertos de cada día, datos filtrados, secretos mal guardados, órdenes que no se cumplieron y abusos del FLASH. Desde el menú puedes volver a verla o empezar una partida nueva.
+Después del diario del Día 5 aparece la **resolución del alto mando** con tu hoja de servicio: aciertos de cada día, datos filtrados, secretos mal guardados, órdenes que no se cumplieron, abusos del FLASH y bajas en bombardeos. Suena un remate distinto para ascenso, amonestación o castigo. Desde el menú puedes volver a verla o empezar una partida nueva.
+
+## Música
+
+- Hecha con `herramientas/componer_musica.py` (Python con numpy y scipy, más ffmpeg). Escribe `assets/musica/*.ogg` y `.mp3`.
+- **Menú:** marcha militar en re menor. **Escritorio:** música de oficina con reloj, pizzicato y piano. **Tensión:** capa de cuerdas y timbales que dura lo mismo que la del escritorio y se mezcla encima cuando hay un FLASH pendiente, suena el teléfono, se acaba el plazo de la orden o hay alerta aérea. Durante las bombas la música se calla. **Diario:** piano lento. **Final:** remate de ascenso, amonestación o castigo.
+- En el menú: "Música: SÍ/NO". El botón del parlante silencia todo.
 
 ## Sonido y sin internet
 
-- Ambiente hecho con código: lluvia, viento con niebla o nieve, artillería lejana (más seguida cada día) y una máquina de escribir en la otra sala. El botón del parlante, arriba a la derecha, lo silencia y se recuerda.
+- Ambiente: lluvia, viento con niebla o nieve, artillería lejana (más seguida cada día) y una máquina de escribir en la otra sala. El botón del parlante, arriba a la derecha, lo silencia y se recuerda.
+- La sirena, el silbido con explosión (cerca y lejos) y la artillería son grabaciones fabricadas con `herramientas/componer_sonidos.py` en `assets/sonidos/`. Lo demás se genera con código.
+- Para cambiar un efecto por una grabación real: `python herramientas/preparar_sonidos.py archivo.wav clave inicio duracion` y agregar la clave a `SONIDOS_GRABADOS` en `src/sonido.js`. Claves que el juego ya usa si existen: sirena, bomba, bomba_lejana, artilleria, telefono, maquina, campana, paloma, papel, sello. Si un archivo no está, se usa el sonido hecho con código.
 - `sw.js` guarda el juego en el teléfono: después de abrirlo una vez con internet, funciona sin conexión. Si agregas o quitas archivos, corre `python herramientas/actualizar_sw.py` para actualizar la lista.
 
 ## Pantallas anchas
@@ -77,7 +99,7 @@ El navegador no carga las imágenes si abres `index.html` con doble clic. Hay qu
 - **VS Code:** extensión Live Server, clic derecho en `index.html` y "Open with Live Server".
 - **Python:** en esta carpeta ejecuta `python -m http.server 8000` y abre http://localhost:8000
 
-Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces más rápido. Con `?sintutorial` se apaga el tutorial y con `?dia=2` saltas directo a un día (partida de prueba, no se guarda). Se pueden juntar: `?rapido&dia=2`.
+Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces más rápido. Con `?sintutorial` se apaga el tutorial y con `?dia=2` saltas directo a un día (partida de prueba, no se guarda). Con `?dia=4&bombardeo` el Día 4 siempre trae bombardeo. Se pueden juntar: `?rapido&dia=2`.
 
 ## Carpetas
 
@@ -89,15 +111,18 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `src/dias.js`: genera cada día a partir de la partida (y las cartas a censurar).
 - `src/partida.js`: partida nueva, guardar y cargar en el navegador.
 - `src/documentos.js`: cómo es cada papel y qué pasa cuando lo sellas, archivas o despachas.
-- `src/sonido.js`: sonidos hechos con código (sello, papel, teletipo, timbre, sirena).
+- `src/sonido.js`: efectos (grabaciones de `assets/sonidos/` y, si faltan, sonidos hechos con código).
+- `src/musica.js`: música con capa de tensión, fundidos y el botón de música.
 - `src/tutorial.js`: el tutorial del comisario Vogt (textos, notas de cada papel y correcciones).
-- `src/escenas/Carga.js`: carga imágenes y fuentes.
+- `src/escenas/Carga.js`: carga imágenes, música, efectos y fuentes.
 - `src/escenas/Menu.js`: menú de inicio.
 - `src/escenas/Final.js`: resolución del alto mando al terminar el Día 5.
 - `src/escenas/Escritorio.js`: la escena principal.
 - `src/escenas/Diario.js`: el diario de guerra al final del día.
 - `assets/img/`: los assets en PNG. Los documentos tienen versión grande y `_mesa`.
 - `assets/fuentes/`: fuentes pixel Tiny5 y Silkscreen (licencia OFL, incluida).
+- `assets/musica/` y `assets/sonidos/`: música y efectos en OGG y MP3.
+- `herramientas/componer_musica.py`, `componer_sonidos.py` y `preparar_sonidos.py`: fabrican la música, los efectos y convierten grabaciones.
 - `herramientas/limpiar_assets.py`: el script que convirtió las imágenes de Gemini en estos PNG.
 - `herramientas/actualizar_sw.py`: actualiza la lista de archivos que se guardan para jugar sin internet.
 

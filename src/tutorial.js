@@ -147,8 +147,12 @@ const EVENTOS = {
         texto: "Esta orden necesita mi firma además de la tuya. Séllala, fírmala y pulsa PEDIR FIRMA VOGT. Tardo lo que tardo: no la dejes para el final.",
         zona: [150, 126, 186, 134]
     },
+    alerta: {
+        texto: "¡Alerta aérea! Apaga la lámpara antes de que lleguen los aviones: un cuartel a oscuras es un blanco difícil. Tócala ya. Cada luz encendida cuesta vidas.",
+        zona: [100, 120, 44, 44]
+    },
     bombardeo: {
-        texto: "Ya pasó. Tu mesa quedó revuelta y la luz tardará en volver. Recoge los papeles: siguen siendo tu responsabilidad, con bombas o sin ellas.",
+        texto: "Ya pasó. Llegará el parte de daños: archívalo con el personal. Recoge lo que quede en la mesa; sigue siendo tu responsabilidad, con bombas o sin ellas.",
         zona: null
     },
     rapido: {
@@ -179,7 +183,7 @@ class Tutorial {
         if (!this.activo || this.vistos[clave]) {
             return;
         }
-        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"], 4: ["inicio4", "bigot"], 5: ["inicio5", "firmaVogt", "bombardeo"] };
+        const permitidos = { 2: ["inicio2", "censura"], 3: ["inicio3", "flash", "palomas"], 4: ["inicio4", "bigot", "alerta", "bombardeo"], 5: ["inicio5", "firmaVogt", "alerta", "bombardeo"] };
         if (!this.completo && !(permitidos[this.escena.dia.numero] || []).includes(clave)) {
             return;
         }
@@ -191,6 +195,9 @@ class Tutorial {
     mostrarSiguiente() {
         const e = this.escena;
         if (!this.activo || this.abierto || this.cola.length === 0 || e.vista || e.llamada.enPanel || e.terminado) {
+            return;
+        }
+        if (e.alerta && this.cola[0] !== EVENTOS.alerta) {
             return;
         }
         this.mostrarTarjeta(this.cola.shift());

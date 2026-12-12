@@ -339,6 +339,28 @@ class FabricaDocumentos {
         });
     }
 
+    parteDanos(b) {
+        const partes = ["Bombardeo de las " + b.hora + "."];
+        partes.push(b.apagada ? "El cuartel estaba a oscuras: las bombas cayeron en el patio y en los establos." : "El cuartel tenía luz: los aviones apuntaron bien. Impactos en el ala este y en el comedor.");
+        partes.push("Bajas: " + b.bajas + (b.bajas === 1 ? " hombre." : " hombres."));
+        if (b.quemados.length > 0) {
+            partes.push("Papeles perdidos en el incendio: " + b.quemados.join(", ") + ".");
+        }
+        if (b.linea) {
+            partes.push("La línea telefónica quedó cortada. Los zapadores ya la reparan.");
+        }
+        return crearDocumento({
+            tipo: "danos",
+            hoja: "orden",
+            nombre: "Parte de daños",
+            titulo: "PARTE DE DAÑOS",
+            de: "Sargento de guardia",
+            texto: partes.join(" "),
+            bandeja: "G1",
+            precedencia: "INMEDIATO"
+        });
+    }
+
     respuesta(texto, porTeletipo, alArchivar, porPaloma) {
         const unidad = this.dia.orden.unidad;
         const corto = porTeletipo || porPaloma;

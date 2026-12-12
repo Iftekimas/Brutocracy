@@ -30,9 +30,16 @@ class Carga extends Phaser.Scene {
         for (const nombre of imagenes) {
             this.load.image(nombre, "assets/img/" + nombre + ".png");
         }
+        for (const nombre of PISTAS_MUSICA) {
+            this.load.audio("musica_" + nombre, ["assets/musica/" + nombre + ".ogg", "assets/musica/" + nombre + ".mp3"]);
+        }
+        for (const nombre of SONIDOS_GRABADOS) {
+            this.load.audio("sfx_" + nombre, ["assets/sonidos/" + nombre + ".ogg", "assets/sonidos/" + nombre + ".mp3"]);
+        }
     }
 
     create() {
+        this.sound.mute = !sonidoActivo();
         crearTexturasLados(this);
         Promise.all([
             document.fonts.load("8px Tiny5"),

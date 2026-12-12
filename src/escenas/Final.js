@@ -47,7 +47,7 @@ function calcularResolucion(p) {
         total += h.total;
     }
     const porcentaje = total > 0 ? Math.round((bien / total) * 100) : 0;
-    const puntos = porcentaje - (p.fugas || 0) * 2 - (p.secretosMal || 0) * 8 - (p.abusosFlash || 0) * 4 - (p.ordenesFallidas || 0) * 5;
+    const puntos = porcentaje - (p.fugas || 0) * 2 - (p.secretosMal || 0) * 8 - (p.abusosFlash || 0) * 4 - (p.ordenesFallidas || 0) * 5 - (p.bajasBombardeo || 0);
     let clave = "frente";
     if (puntos >= 70) {
         clave = "ascenso";
@@ -82,6 +82,8 @@ class Final extends Phaser.Scene {
         botonPantallaCompleta(this);
         botonSonido(this);
         this.sonido = new Sonido(this);
+        Musica.remate(this, resolucion.clave === "ascenso" || resolucion.clave === "amonestacion" ? resolucion.clave : "castigo", 0.6);
+        this.time.delayedCall(7000, () => Musica.tocar(this, "diario", 0.3));
 
         this.add.rectangle(20, 10, 440, 250, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440);
         this.add.text(32, 18, "RESOLUCIÓN DEL ALTO MANDO", LETRA_TITULO);
@@ -102,6 +104,7 @@ class Final extends Phaser.Scene {
             "Secretos mal guardados: " + (p.secretosMal || 0),
             "Órdenes que no se cumplieron: " + (p.ordenesFallidas || 0),
             "Abusos del FLASH: " + (p.abusosFlash || 0),
+            "Bajas en bombardeos: " + (p.bajasBombardeo || 0),
             "Palomas en la jaula: " + (p.palomas === undefined ? 3 : p.palomas)
         ];
         for (const linea of totales) {

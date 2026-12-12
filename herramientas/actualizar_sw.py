@@ -3,7 +3,8 @@
 Uso (desde la carpeta del juego):
     python herramientas/actualizar_sw.py
 
-Hay que correrlo cada vez que se agregan o quitan imágenes, fuentes o scripts.
+Hay que correrlo cada vez que se agregan o quitan imágenes, sonidos, fuentes o scripts.
+Los .mp3 no se guardan por adelantado: el navegador que los use los guarda al cargarlos.
 """
 import datetime
 import pathlib
@@ -12,7 +13,7 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 CARPETAS = ["lib", "src", "assets"]
 SUELTOS = ["index.html", "manifest.json"]
-EXTENSIONES = {".js", ".png", ".woff2", ".html", ".json"}
+EXTENSIONES = {".js", ".png", ".woff2", ".html", ".json", ".ogg"}
 
 archivos = ["./"] + SUELTOS
 for carpeta in CARPETAS:
