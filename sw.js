@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261212-1329";
+const CACHE = "brutocracy-20261212-1330";
 
 const ARCHIVOS = [
     "./",
@@ -129,7 +129,7 @@ self.addEventListener("fetch", (evento) => {
         return;
     }
     evento.respondWith(
-        fetch(pedido)
+        fetch(pedido, { cache: "no-cache" })
             .then((respuesta) => {
                 if (respuesta.ok) {
                     const copia = respuesta.clone();
