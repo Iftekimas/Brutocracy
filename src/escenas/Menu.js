@@ -11,6 +11,7 @@ class Menu extends Phaser.Scene {
         seguirPantalla(this);
         botonPantallaCompleta(this);
         botonSonido(this);
+        botonPausa(this, false);
         this.add.image(240, 52, "emblema");
         this.add.text(240, 84, "BRUTOCRACY", LETRA_TITULO).setOrigin(0.5, 0).setScale(3).setColor("#F2D27A");
         this.add.text(240, 114, "Gobiernas el pasado.", LETRA).setOrigin(0.5, 0).setColor("#C2B280");
@@ -49,13 +50,10 @@ class Menu extends Phaser.Scene {
             escribir();
         });
 
-        const musica = this.add.text(240, y + 14, "", LETRA).setOrigin(0.5, 0).setColor("#C2B280").setInteractive({ useHandCursor: true });
-        const escribirMusica = () => musica.setText("Música: " + (musicaActiva() ? "SÍ" : "NO") + " (cambiar)");
-        escribirMusica();
-        musica.on("pointerup", () => {
-            Musica.alternar(this);
-            escribirMusica();
-        });
+        const opciones = this.add.text(240, y + 14, "Sonido y música (Esc)", LETRA).setOrigin(0.5, 0).setColor("#C2B280").setInteractive({ useHandCursor: true });
+        opciones.on("pointerup", () => abrirPausa(this, false));
+        const creditos = this.add.text(240, y + 28, "Créditos", LETRA).setOrigin(0.5, 0).setColor("#C2B280").setInteractive({ useHandCursor: true });
+        creditos.on("pointerup", () => abrirPausa(this, false, "creditos"));
         Musica.tocar(this, "menu", 0.5);
 
         this.add.text(240, 256, "Días disponibles: " + DIAS_ESCRITOS, LETRA).setOrigin(0.5, 0).setColor("#6B5440");

@@ -28,6 +28,7 @@ class Diario extends Phaser.Scene {
         seguirPantalla(this);
         botonPantallaCompleta(this);
         botonSonido(this);
+        botonPausa(this, false);
         Musica.tocar(this, "diario", 0.45);
         this.add.rectangle(20, 10, 440, 250, 0xf4eed8).setOrigin(0).setStrokeStyle(1, 0x6b5440);
 

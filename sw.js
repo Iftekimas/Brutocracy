@@ -1,4 +1,4 @@
-const CACHE = "brutocracy-20261212-1250";
+const CACHE = "brutocracy-20261212-1329";
 
 const ARCHIVOS = [
     "./",
@@ -13,6 +13,7 @@ const ARCHIVOS = [
     "src/escenas/Escritorio.js",
     "src/escenas/Final.js",
     "src/escenas/Menu.js",
+    "src/escenas/Pausa.js",
     "src/main.js",
     "src/musica.js",
     "src/pantalla.js",
@@ -84,20 +85,26 @@ const ARCHIVOS = [
     "assets/img/tubo_mensaje.png",
     "assets/musica/diario.ogg",
     "assets/musica/escritorio.ogg",
+    "assets/musica/escritorio2.ogg",
     "assets/musica/final_amonestacion.ogg",
     "assets/musica/final_ascenso.ogg",
     "assets/musica/final_castigo.ogg",
     "assets/musica/menu.ogg",
     "assets/musica/tension.ogg",
+    "assets/musica/tension2.ogg",
     "assets/sonidos/artilleria.ogg",
     "assets/sonidos/bomba.ogg",
     "assets/sonidos/bomba_lejana.ogg",
+    "assets/sonidos/campana.ogg",
     "assets/sonidos/cerrojo.ogg",
+    "assets/sonidos/maquina.ogg",
+    "assets/sonidos/paloma.ogg",
     "assets/sonidos/papel_1.ogg",
     "assets/sonidos/papel_2.ogg",
     "assets/sonidos/papel_3.ogg",
     "assets/sonidos/sello.ogg",
-    "assets/sonidos/sirena.ogg"
+    "assets/sonidos/sirena.ogg",
+    "assets/sonidos/telefono.ogg"
 ];
 
 self.addEventListener("install", (evento) => {

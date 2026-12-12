@@ -78,7 +78,7 @@ class Escritorio extends Phaser.Scene {
         this.programarDia();
         this.mostrarTitulo("DÍA " + this.dia.numero, CLIMAS[this.dia.clima].nombre);
         this.iniciarAmbiente();
-        Musica.tocar(this, "escritorio", 0.36, "tension");
+        Musica.tocarLista(this, "escritorio", LISTA_ESCRITORIO, 0.36);
         this.time.delayedCall(2500, () => this.tutorial.evento("inicio" + (this.dia.numero === 1 ? "" : this.dia.numero)));
     }
 
@@ -150,6 +150,7 @@ class Escritorio extends Phaser.Scene {
         seguirPantalla(this, (margen) => this.colocarLados(margen));
         botonPantallaCompleta(this);
         botonSonido(this);
+        botonPausa(this, true);
     }
 
     colocarLados(margen) {
@@ -1438,7 +1439,7 @@ class Escritorio extends Phaser.Scene {
         this.llamada.luz = this.encenderLampara(3, 0xc23b22);
         this.llamada.temblor = this.tweens.add({ targets: this.telefono, x: 367, duration: 40, yoyo: true, repeat: -1 });
         this.sonido.timbre();
-        this.llamada.timbre = this.time.addEvent({ delay: 1200, loop: true, callback: () => this.sonido.timbre() });
+        this.llamada.timbre = this.time.addEvent({ delay: this.sonido.intervaloTimbre(), loop: true, callback: () => this.sonido.timbre() });
         this.llamada.limite = this.time.delayedCall(25000, () => {
             if (this.llamada.sonando) {
                 this.pararTimbre();
@@ -1484,6 +1485,7 @@ class Escritorio extends Phaser.Scene {
 
     pararTimbre() {
         this.llamada.sonando = false;
+        this.sonido.callarTimbre();
         this.llamada.temblor.stop();
         this.telefono.x = 366;
         this.llamada.timbre.remove();

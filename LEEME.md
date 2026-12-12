@@ -53,13 +53,19 @@ Después del diario del Día 5 aparece la **resolución del alto mando** con tu 
 ## Música
 
 - Hecha con `herramientas/componer_musica.py` (Python con numpy y scipy, más ffmpeg). Escribe `assets/musica/*.ogg` y `.mp3`.
-- **Menú:** marcha militar en re menor. **Escritorio:** música de oficina con reloj, pizzicato y piano. **Tensión:** capa de cuerdas y timbales que dura lo mismo que la del escritorio y se mezcla encima cuando hay un FLASH pendiente, suena el teléfono, se acaba el plazo de la orden o hay alerta aérea. Durante las bombas la música se calla. **Diario:** piano lento. **Final:** remate de ascenso, amonestación o castigo.
-- En el menú: "Música: SÍ/NO". El botón del parlante silencia todo.
+- **Menú y resolución final:** marcha militar en re menor. **Escritorio:** dos piezas que se turnan sin cortes, la de oficina con reloj, pizzicato y piano, y un vals en re menor con armonio. Cada una tiene su **capa de tensión** (cuerdas y timbales) que dura lo mismo y se mezcla encima cuando hay un FLASH pendiente, suena el teléfono, se acaba el plazo de la orden o hay alerta aérea. Durante las bombas la música se calla. **Diario:** piano lento. **Final:** remate de ascenso, amonestación o castigo y luego la marcha.
+- El botón del parlante silencia todo. El volumen se ajusta en la pausa.
+
+## Pausa
+
+- **Esc** o **P** en el computador, o el botón **II** arriba a la derecha (celular). En pantalla completa, el primer Esc lo usa el navegador para salir de pantalla completa; ahí usa P.
+- Volumen de la música y de los efectos (10 niveles, 0 = apagado; se guarda), continuar, reiniciar el día y salir al menú. Reiniciar o salir piden un segundo toque, porque se pierde lo hecho en el día.
+- En el menú, el diario y la resolución la pausa solo trae el volumen. El menú también tiene "Créditos".
 
 ## Sonido y sin internet
 
 - Ambiente: lluvia, viento con niebla o nieve, artillería lejana (más seguida cada día) y una máquina de escribir en la otra sala. El botón del parlante, arriba a la derecha, lo silencia y se recuerda.
-- Grabaciones en `assets/sonidos/`, hechas con `herramientas/componer_sonidos.py`: sirena, bombas (silbido grabado de Freesound + explosión fabricada), artillería, y papel, sello y cerrojo de la caja fuerte (pack RPG Audio de Kenney). Los originales están en `fuentes/sonidos/` y los créditos en `CREDITOS.md`. Lo demás (teléfono, máquina de escribir, teletipo, palomas) todavía se genera con código.
+- Todos los efectos principales son grabaciones (`assets/sonidos/`), armadas con `herramientas/componer_sonidos.py` desde los recortes de `fuentes/sonidos/`: sirena en bucle, bombas (silbido + dos explosiones), artillería, teléfono, máquina de escribir, teletipo con campana, palomas, papel, sello y cerrojo. Autores y licencias en `CREDITOS.md`. La lluvia, el viento y los clics siguen hechos con código.
 - Para agregar una grabación nueva: guardarla en `fuentes/sonidos/`, correr `python herramientas/preparar_sonidos.py fuentes/sonidos/archivo.wav clave inicio duracion` y agregar la clave a `SONIDOS_GRABADOS` en `src/sonido.js`. Claves que el juego ya usa si existen: sirena, bomba, bomba_lejana, artilleria, telefono, maquina, campana, paloma, papel_1 a papel_3, sello, cerrojo. Si un archivo no está, se usa el sonido hecho con código.
 - El sonido sigue aunque la ventana pierda el foco (por ejemplo, al escribir en otro panel); se detiene cuando la pestaña queda oculta.
 - `sw.js` guarda el juego en el teléfono: después de abrirlo una vez con internet, funciona sin conexión. Si agregas o quitas archivos, corre `python herramientas/actualizar_sw.py` para actualizar la lista.
@@ -113,7 +119,8 @@ Para probar rápido, agrega `?rapido` a la dirección: el día pasa diez veces m
 - `src/partida.js`: partida nueva, guardar y cargar en el navegador.
 - `src/documentos.js`: cómo es cada papel y qué pasa cuando lo sellas, archivas o despachas.
 - `src/sonido.js`: efectos (grabaciones de `assets/sonidos/` y, si faltan, sonidos hechos con código).
-- `src/musica.js`: música con capa de tensión, fundidos y el botón de música.
+- `src/musica.js`: música con capa de tensión, lista de piezas del escritorio y fundidos.
+- `src/escenas/Pausa.js`: pausa, volumen y créditos.
 - `src/tutorial.js`: el tutorial del comisario Vogt (textos, notas de cada papel y correcciones).
 - `src/escenas/Carga.js`: carga imágenes, música, efectos y fuentes.
 - `src/escenas/Menu.js`: menú de inicio.

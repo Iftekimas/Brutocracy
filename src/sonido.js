@@ -1,6 +1,53 @@
 const CLAVE_SONIDO = "brutocracy_sonido";
 
-const SONIDOS_GRABADOS = ["sirena", "bomba", "bomba_lejana", "artilleria", "papel_1", "papel_2", "papel_3", "sello", "cerrojo"];
+const SONIDOS_GRABADOS = ["sirena", "bomba", "bomba_lejana", "artilleria", "papel_1", "papel_2", "papel_3", "sello", "cerrojo",
+    "telefono", "maquina", "campana", "paloma"];
+
+const CLAVE_VOLUMEN = "brutocracy_volumen";
+const NIVEL_NORMAL = 8;
+const NIVEL_MAXIMO = 10;
+let volumenGuardado = null;
+
+function leerVolumen() {
+    if (volumenGuardado) {
+        return volumenGuardado;
+    }
+    let musica = NIVEL_NORMAL;
+    let efectos = NIVEL_NORMAL;
+    try {
+        const guardado = JSON.parse(localStorage.getItem(CLAVE_VOLUMEN) || "null");
+        if (guardado && typeof guardado.musica === "number" && typeof guardado.efectos === "number") {
+            musica = guardado.musica;
+            efectos = guardado.efectos;
+        } else if (localStorage.getItem("brutocracy_musica") === "no") {
+            musica = 0;
+        }
+    } catch (error) {
+        console.warn("No se pudo leer el volumen");
+    }
+    volumenGuardado = { musica: musica, efectos: efectos };
+    return volumenGuardado;
+}
+
+function guardarVolumen(musica, efectos) {
+    volumenGuardado = {
+        musica: Phaser.Math.Clamp(musica, 0, NIVEL_MAXIMO),
+        efectos: Phaser.Math.Clamp(efectos, 0, NIVEL_MAXIMO)
+    };
+    try {
+        localStorage.setItem(CLAVE_VOLUMEN, JSON.stringify(volumenGuardado));
+    } catch (error) {
+        console.warn("No se pudo guardar el volumen");
+    }
+}
+
+function factorEfectos() {
+    return leerVolumen().efectos / NIVEL_NORMAL;
+}
+
+function factorMusica() {
+    return leerVolumen().musica / NIVEL_NORMAL;
+}
 
 function sonidoActivo() {
     try {
@@ -32,7 +79,13 @@ class Sonido {
                 this.ctx.salidaBrutocracy = ganancia;
             }
             this.salida = this.ctx.salidaBrutocracy;
-            this.salida.gain.value = sonidoActivo() ? 1 : 0;
+            this.salida.gain.value = sonidoActivo() ? factorEfectos() : 0;
+        }
+    }
+
+    ajustarVolumen() {
+        if (this.salida) {
+            this.salida.gain.value = sonidoActivo() ? factorEfectos() : 0;
         }
     }
 
@@ -40,7 +93,7 @@ class Sonido {
         guardarSonido(activo);
         this.escena.sound.mute = !activo;
         if (this.salida) {
-            this.salida.gain.value = activo ? 1 : 0;
+            this.salida.gain.value = activo ? factorEfectos() : 0;
         }
     }
 
@@ -49,7 +102,7 @@ class Sonido {
         if (!this.escena.cache.audio.exists(llave)) {
             return null;
         }
-        const sonido = this.escena.sound.add(llave, { volume: volumen, detune: ajuste || 0, loop: !!enBucle });
+        const sonido = this.escena.sound.add(llave, { volume: volumen * factorEfectos(), detune: ajuste || 0, loop: !!enBucle });
         sonido.once("complete", () => sonido.destroy());
         sonido.play();
         return sonido;
@@ -58,7 +111,8 @@ class Sonido {
     sirenaAerea() {
         const grabada = this.muestra("sirena", 0, 0, true);
         if (grabada) {
-            fundirSonido(grabada, 0.5, 1800);
+            const fuerza = 0.5 * factorEfectos();
+            fundirSonido(grabada, fuerza, 1800);
             return () => {
                 const comienzo = performance.now();
                 const bajar = () => {
@@ -67,7 +121,7 @@ class Sonido {
                     }
                     const k = Math.min(1, (performance.now() - comienzo) / 2500);
                     grabada.setDetune(-1500 * k * k);
-                    grabada.setVolume(0.5 * (1 - k));
+                    grabada.setVolume(fuerza * (1 - k));
                     if (k < 1) {
                         setTimeout(bajar, 30);
                     } else {
@@ -294,12 +348,24 @@ class Sonido {
         this.tono(1400, 0.03, "square", 0.03);
     }
 
+    intervaloTimbre() {
+        return this.escena.cache.audio.exists("sfx_telefono") ? 2600 : 1200;
+    }
+
     timbre() {
-        if (this.muestra("telefono", 0.45)) {
+        this.ultimoTimbre = this.muestra("telefono", 0.45);
+        if (this.ultimoTimbre) {
             return;
         }
         for (let i = 0; i < 8; i++) {
             this.tono(i % 2 === 0 ? 440 : 480, 0.05, "square", 0.04, i * 0.05);
+        }
+    }
+
+    callarTimbre() {
+        const timbre = this.ultimoTimbre;
+        if (timbre && !timbre.pendingRemove) {
+            fundirSonido(timbre, 0, 120, () => timbre.destroy());
         }
     }
 
@@ -321,7 +387,7 @@ class Sonido {
     }
 
     aleteo() {
-        if (this.muestra("paloma", 0.5)) {
+        if (this.muestra("paloma", 0.45)) {
             return;
         }
         for (let i = 0; i < 6; i++) {

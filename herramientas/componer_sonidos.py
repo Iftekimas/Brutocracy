@@ -1,10 +1,11 @@
-"""Fabrica los efectos de sonido del bombardeo y la artillería.
+"""Fabrica todos los efectos de sonido del juego a partir de fuentes/sonidos/.
 
 Uso (desde la carpeta del juego):
     python herramientas/componer_sonidos.py
 
-Escribe assets/sonidos/<clave>.ogg y .mp3. Si más adelante pones una grabación real
-con el mismo nombre (con preparar_sonidos.py), el juego usará la grabación.
+Escribe assets/sonidos/<clave>.ogg y .mp3. De dónde sale cada grabación: CREDITOS.md.
+Si falta una grabación, se fabrica una versión sintética (sirena, explosión) o se omite
+y el juego usa el sonido hecho con código.
 """
 import os
 import numpy as np
@@ -13,7 +14,11 @@ from preparar_sonidos import cargar
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, "assets", "sonidos")
-SILBIDOS = os.path.join(RAIZ, "fuentes", "sonidos", "silbidos_craigsmith_479924.flac")
+FUENTES = os.path.join(RAIZ, "fuentes", "sonidos")
+SILBIDOS = os.path.join(FUENTES, "silbidos_craigsmith_479924.flac")
+SIRENA = os.path.join(FUENTES, "bigsoundbank_3257_sirena.flac")
+EXPLOSION_CORTA = os.path.join(FUENTES, "freesound_753843_explosion_evanboyerman.flac")
+EXPLOSION_LARGA = os.path.join(FUENTES, "freesound_268557_explosion_cydon.flac")
 
 
 def sala(x, segundos=1.6, mezcla=0.3, corte=3500):
@@ -87,12 +92,33 @@ def silbido_grabado(fin, cerca=True):
     return x[: int(2.0 * SR)]
 
 
+def explosion_grabada(cerca=True, segundos=4.5):
+    n = int(segundos * SR)
+    corta = cargar(EXPLOSION_CORTA)[:n]
+    larga = cargar(EXPLOSION_LARGA)[:n]
+    x = np.zeros(n)
+    if cerca:
+        x[: len(corta)] += corta / np.max(np.abs(corta)) * 0.8
+        x[: len(larga)] += larga / np.max(np.abs(larga)) * 0.75
+        t = tiempo(n)
+        x += np.sin(2 * np.pi * np.cumsum(32 + 50 * np.exp(-t / 0.07)) / SR) * np.exp(-t / 0.6) * 0.5
+    else:
+        x[: len(larga)] += pasa_bajos(larga, 1100, 4) / np.max(np.abs(larga))
+    x = np.tanh(x * 1.3) / 1.3
+    fin = int(0.6 * SR)
+    x[-fin:] *= np.linspace(1, 0, fin)
+    return x
+
+
 def bomba(cerca=True):
     if os.path.exists(SILBIDOS):
         s = silbido_grabado(11.9 if cerca else 7.9, cerca)
     else:
         s = silbido(2.0, cerca)
-    e = explosion(cerca, 4.5)
+    if os.path.exists(EXPLOSION_CORTA) and os.path.exists(EXPLOSION_LARGA):
+        e = explosion_grabada(cerca, 4.5)
+    else:
+        e = explosion(cerca, 4.5)
     x = np.concatenate([s, np.zeros(len(e))])
     x[len(s) - int(0.004 * SR): len(s) - int(0.004 * SR) + len(e)] += e * (1.0 if cerca else 0.6)
     x = sala(x, 1.8, 0.25 if cerca else 0.45)
@@ -102,7 +128,12 @@ def bomba(cerca=True):
 
 
 def artilleria():
-    e = explosion(False, 4.5)
+    if os.path.exists(EXPLOSION_CORTA):
+        e = cargar(EXPLOSION_CORTA)[: int(4.5 * SR)]
+        e = pasa_bajos(e / np.max(np.abs(e)), 700, 4)
+        e = np.concatenate([e, np.zeros(int(4.5 * SR) - len(e))])
+    else:
+        e = explosion(False, 4.5)
     eco = np.zeros_like(e)
     retraso = int(0.55 * SR)
     eco[retraso:] = pasa_bajos(e[:-retraso], 500) * 0.35
@@ -112,7 +143,47 @@ def artilleria():
     return normalizar(estereo(x, np.roll(x, 40)), 0.8)
 
 
+def empalmar(a, b, cruce):
+    ventana = int(0.03 * SR)
+    final = a[-cruce:]
+    mejor, desfase = -1e9, 0
+    for d in range(ventana):
+        c = float(np.dot(final, b[d: d + cruce]))
+        if c > mejor:
+            mejor, desfase = c, d
+    b = b[desfase:]
+    k = np.linspace(0, np.pi / 2, cruce)
+    medio = final * np.cos(k) + b[:cruce] * np.sin(k)
+    return np.concatenate([a[:-cruce], medio, b[cruce:]])
+
+
+def cerrar_bucle(x, cruce):
+    ventana = int(0.03 * SR)
+    inicio = x[:cruce]
+    mejor, corte = -1e9, len(x)
+    for d in range(ventana):
+        fin = len(x) - d
+        c = float(np.dot(x[fin - cruce: fin], inicio))
+        if c > mejor:
+            mejor, corte = c, fin
+    k = np.linspace(0, np.pi / 2, cruce)
+    y = x[:corte].copy()
+    y[:cruce] = x[corte - cruce: corte] * np.cos(k) + inicio * np.sin(k)
+    return y[: corte - cruce]
+
+
+def sirena_grabada():
+    x = cargar(SIRENA)
+    subida = x[int(0.9 * SR): int(5.5 * SR)]
+    bajada = x[int(20.0 * SR): int(28.3 * SR)]
+    ciclo = cerrar_bucle(empalmar(subida, bajada, int(0.4 * SR)), int(0.12 * SR))
+    ciclo = pasa_banda(np.concatenate([ciclo, ciclo]), 120, 9000)[len(ciclo):]
+    return normalizar(estereo(ciclo, ciclo), 0.85)
+
+
 def sirena(segundos=8.0):
+    if os.path.exists(SIRENA):
+        return sirena_grabada()
     n = int(segundos * SR)
     t = tiempo(n)
 
@@ -134,9 +205,24 @@ def sirena(segundos=8.0):
     return normalizar(estereo(*doble), 0.8)
 
 
+def grabaciones():
+    from preparar_sonidos import limpiar
+    recetas = [
+        ("bigsoundbank_3299_telefono.flac", "telefono", 0.0, 2.3, 0.7),
+        ("bigsoundbank_2835_maquina.flac", "maquina", 0.25, 3.0, 0.1),
+        ("bigsoundbank_2845_campana.flac", "campana", 0.0, 1.8, 0.5),
+        ("bigsoundbank_0476_paloma.flac", "paloma", 0.0, 2.2, 0.3),
+    ]
+    for archivo, clave, inicio, duracion, desvanecido in recetas:
+        ruta = os.path.join(FUENTES, archivo)
+        if os.path.exists(ruta):
+            x = limpiar(cargar(ruta, inicio, duracion), desvanecido=desvanecido)
+            exportar_en(SALIDA, clave, estereo(x, x))
+
+
 def kenney():
     from preparar_sonidos import preparar
-    fuentes = os.path.join(RAIZ, "fuentes", "sonidos")
+    fuentes = FUENTES
     for numero, nombre in enumerate(["bookFlip2", "bookFlip3", "bookFlip1"], start=1):
         preparar(os.path.join(fuentes, "kenney_" + nombre + ".ogg"), "papel_" + str(numero))
     preparar(os.path.join(fuentes, "kenney_bookPlace3.ogg"), "sello")
@@ -145,6 +231,7 @@ def kenney():
 
 if __name__ == "__main__":
     kenney()
+    grabaciones()
     exportar_en(SALIDA, "sirena", sirena())
     exportar_en(SALIDA, "bomba", bomba(True))
     exportar_en(SALIDA, "bomba_lejana", bomba(False))

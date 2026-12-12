@@ -116,6 +116,15 @@ def celesta(f, dur):
     return x * envolvente(n, 0.002, 0.1)
 
 
+def harmonio(f, dur):
+    n = int((dur + 0.5) * SR)
+    t = tiempo(n)
+    x = 0.6 * sierra(f, n, 0.005, 5.2) + 0.4 * (np.sign(sierra(f * 1.002, n, 0.004, 4.8)))
+    x = pasa_bajos(x, min(3200, f * 5))
+    fuelle = 1 + 0.04 * np.sin(2 * np.pi * 3.1 * t)
+    return x * fuelle * envolvente(n, 0.07, 0.45)
+
+
 def redoblante(fuerza=1.0):
     n = int(0.35 * SR)
     t = tiempo(n)
@@ -290,6 +299,63 @@ def tension():
     return pista.terminar(0.2)
 
 
+ACORDES_VALS = ["D3 F3 A3", "D3 F3 A3", "G2 Bb2 D3", "G2 Bb2 D3", "C3 E3 G3", "C3 E3 G3", "F2 A2 C3", "A2 C#3 E3",
+                "D3 F3 A3", "D3 F3 A3", "Bb2 D3 F3", "Bb2 D3 F3", "G2 Bb2 D3", "A2 C#3 E3", "D3 F3 A3", "A2 C#3 E3",
+                "Bb2 D3 F3", "C3 E3 G3", "F2 A2 C3", "D3 F3 A3", "G2 Bb2 D3", "A2 C#3 E3", "D3 F3 A3", "D3 F3 A3"]
+PULSO_VALS = 60 / 92
+
+
+def vals_oficina():
+    pulso = PULSO_VALS
+    pista = Pista(len(ACORDES_VALS) * 3 * pulso)
+    for i, acorde in enumerate(ACORDES_VALS):
+        notas = acorde.split()
+        inicio = i * 3 * pulso
+        pista.poner(pizzicato(frecuencia(notas[0][:-1] + "2"), pulso), inicio, 0.42)
+        for golpe in (1, 2):
+            for j, nota in enumerate(notas[1:]):
+                pista.poner(pizzicato(frecuencia(nota[:-1] + "4"), pulso) * 0.6, inicio + golpe * pulso, 0.14, -0.3 + 0.6 * j)
+        pista.poner(cuerdas(frecuencia(notas[0][:-1] + "3"), 3 * pulso), inicio, 0.05, -0.2)
+        pista.poner(tictac(True), inicio, 0.05, 0.5)
+        for golpe in (1, 2):
+            pista.poner(tictac(False), inicio + golpe * pulso, 0.03, 0.5)
+    tema = [
+        (0, "A4", 2), (2, "D5", 1), (3, "F5", 2), (5, "E5", 1), (6, "D5", 1), (7, "Bb4", 1), (8, "G4", 1), (9, "Bb4", 3),
+        (12, "C5", 2), (14, "E5", 1), (15, "G5", 2), (17, "F5", 1), (18, "E5", 1), (19, "F5", 1), (20, "A5", 1), (21, "E5", 1), (22, "C#5", 2),
+        (24, "D5", 2), (26, "F5", 1), (27, "A5", 2), (29, "G5", 1), (30, "F5", 1), (31, "D5", 1), (32, "Bb4", 1), (33, "D5", 3),
+        (36, "Bb4", 1), (37, "D5", 1), (38, "G5", 1), (39, "E5", 2), (41, "C#5", 1), (42, "D5", 3), (45, "C#5", 1), (46, "E5", 1), (47, "A4", 1),
+        (48, "D5", 2), (50, "F5", 1), (51, "E5", 2), (53, "G5", 1), (54, "F5", 1), (55, "A5", 1), (56, "C6", 1), (57, "A5", 2), (59, "F5", 1),
+        (60, "G5", 1), (61, "Bb5", 1), (62, "G5", 1), (63, "E5", 2), (65, "C#5", 1), (66, "D5", 3), (69, "A4", 2), (71, "C#5", 1),
+    ]
+    melodia(pista, tema, pulso, harmonio, 0.16, 0, 0.15)
+    segunda = [(t, n[:-1] + str(int(n[-1]) - 1), d) for t, n, d in tema if 24 <= t < 48]
+    melodia(pista, segunda, pulso, piano, 0.12, 0, -0.35)
+    melodia(pista, [(t, n[:-1] + str(int(n[-1]) + 1), d) for t, n, d in tema if t >= 48 and t % 3 == 0], pulso, celesta, 0.05, 0, 0.4)
+    return pista.terminar(0.3)
+
+
+def vals_tension():
+    pulso = PULSO_VALS
+    pista = Pista(len(ACORDES_VALS) * 3 * pulso)
+    for i, acorde in enumerate(ACORDES_VALS):
+        notas = acorde.split()
+        inicio = i * 3 * pulso
+        raiz = frecuencia(notas[0][:-1] + "3")
+        quinta = frecuencia(notas[2][:-1] + "3")
+        for f, paneo in ((raiz, -0.3), (quinta, 0.3)):
+            sonido = cuerdas(f, 3 * pulso)
+            temblor = 0.55 + 0.45 * np.sin(2 * np.pi * 9 * tiempo(len(sonido)))
+            pista.poner(sonido * temblor, inicio, 0.12, paneo)
+        pista.poner(timbal(frecuencia(notas[0][:-1] + "2"), 1.0 if i % 4 == 0 else 0.6), inicio, 0.32)
+        if i % 8 == 7:
+            for k in range(18):
+                pista.poner(redoblante(0.2 + k / 22), inicio + (1 + k / 9) * pulso, 0.09, 0.3)
+        if i % 4 == 0:
+            for nota in ("A5", "Bb5"):
+                pista.poner(cuerdas(frecuencia(nota), 12 * pulso) * 0.5, inicio, 0.04, 0.5)
+    return pista.terminar(0.2)
+
+
 def diario():
     pulso = 60 / 60
     acordes = ["D3 F3 A3", "G2 Bb2 D3", "Bb2 D3 F3", "A2 C#3 E3", "D3 F3 A3", "G2 Bb2 D3", "A2 C#3 E3", "D3 F3 A3"]
@@ -344,3 +410,5 @@ if __name__ == "__main__":
     exportar("diario", diario())
     for clave in ("ascenso", "amonestacion", "castigo"):
         exportar("final_" + clave, remate(clave))
+    exportar("escritorio2", vals_oficina())
+    exportar("tension2", vals_tension())
